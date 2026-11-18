@@ -282,6 +282,12 @@ This system implements agentic RAG where:
 - asyncio context propagation with LangFuse — applied @observe only to sync wrappers
 - LLM returning JSON string instead of plain agent name — added defensive parsing
 
+
+See U.S. FULL PRESCRIBING INFORMATION, including BOXED WARNING for ABILIFY MAINTENA, ABILIFY ASIMTUFII, JYNARQUE, and REXULTI. 
+See MEDICATION GUIDES for ABILIFY MAINTENA, ABILIFY ASIMTUFII, JYNARQUE, and REXULTI.
+
+see example and links at bottom of this page https://www.otsukapatientassistance.com/apply-for-yourself
+
 ## Disclaimer
 
 This system is for informational purposes only and does not constitute medical advice. Always consult a qualified medical professional before making any treatment decisions regarding Abilify or any other medication.
