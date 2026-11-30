@@ -4,7 +4,7 @@ import os
 import re
 
 from langgraph.graph import END, StateGraph
-from langfuse import observe
+from langfuse import get_client, observe
 from langgraph.checkpoint.memory import MemorySaver
 
 from state import AbilifyState
@@ -17,6 +17,12 @@ from retrieval import attach_parent_context, hybrid_search_rerank
 from redaction import redact
 
 logger = logging.getLogger(__name__)
+
+# Make each specialist executor also return its tool calls and their results,
+# so text the agent fetched itself (rag_search, PubMed) can be passed to the
+# evaluator. Set here so the agent files don't need to change.
+for _executor in (clinical_agent, drug_interaction_agent, safety_agent):
+    _executor.return_intermediate_steps = True
 
 
 def _as_text(output) -> str:
@@ -128,6 +134,32 @@ def _merge_context(previous: str, new_results) -> str:
     return merged
 
 
+_MAX_TOOL_CHARS = 8000  # cap per tool result (PubMed full texts can be huge)
+
+
+def _with_tool_context(context: str, response: dict) -> str:
+    """Add what the agent fetched with its own tools to the retrieved context.
+
+    The evaluator checks faithfulness against state["retrieved_context"]. If the
+    agent found the answer through its own rag_search / PubMed calls, that text
+    must be in the context too, or correct answers get rejected as unsupported.
+    """
+    merged = context or ""
+    for step in response.get("intermediate_steps") or []:
+        try:
+            action, observation = step
+        except (TypeError, ValueError):
+            continue
+        text = observation if isinstance(observation, str) else _as_text(observation)
+        text = (text or "").strip()[:_MAX_TOOL_CHARS]
+        if not text or text in merged:
+            continue
+        tool = getattr(action, "tool", "tool")
+        block = f"[Retrieved by the agent via {tool}]\n{text}"
+        merged = f"{merged}\n\n{block}" if merged else block
+    return merged
+
+
 def _prepare_specialist_input(state: AbilifyState) -> tuple[str, str]:
     """Return (agent_query, retrieved_context) for a specialist node.
 
@@ -154,19 +186,22 @@ def _prepare_specialist_input(state: AbilifyState) -> tuple[str, str]:
     return agent_query, context
 
 
-@observe()
+# capture_input/output=False: this is the only node that sees raw text, so it
+# must not be recorded by Langfuse. Every later node only sees redacted text.
+@observe(capture_input=False, capture_output=False)
 def redact_pii(state: AbilifyState) -> dict:
-    """Redact PII from the user query before any LLM sees it.
+    """Redact PII from the user query before any LLM or trace sees it.
 
-    Keeps the raw input in `original_query` for display/audit; downstream
-    nodes (scope checking, routing, specialists) see only the redacted text.
+    The raw text is deliberately NOT stored in graph state: state is passed
+    to every node (and recorded in Langfuse traces) and kept by the
+    checkpointer, so only the redacted query lives there. The UI keeps the
+    original question itself for display.
     """
     raw = state["query"]
     cleaned = redact(raw)
     # The checkpointer keeps state across turns in a thread, so reset the
     # per-question fields here; otherwise retries/feedback leak between questions.
     return {
-        "original_query": raw,
         "query": cleaned,
         "retry_count": 0,
         "eval_feedback": "",
@@ -250,6 +285,7 @@ def clinical__agent(state: AbilifyState) -> dict:
         "retrieved_context": retrieved_context
     })
     output = _as_text(response["output"])
+    retrieved_context = _with_tool_context(retrieved_context, response)
 
     try:
         start = output.find("{")
@@ -287,6 +323,7 @@ def drug_interaction__agent(state: AbilifyState) -> dict:
         "retrieved_context": retrieved_context,
     })
     output = _as_text(response["output"])
+    retrieved_context = _with_tool_context(retrieved_context, response)
     try:
         start = output.find("{")
         end = output.rfind("}") + 1
@@ -322,6 +359,7 @@ def safety__agent(state: AbilifyState) -> dict:
         "retrieved_context": retrieved_context,
     })
     output = _as_text(response["output"])
+    retrieved_context = _with_tool_context(retrieved_context, response)
     try:
         start = output.find("{")
         end = output.rfind("}") + 1
@@ -349,6 +387,41 @@ def safety__agent(state: AbilifyState) -> dict:
             "retrieved_context": retrieved_context,
         }
 
+
+def _record_eval_scores(verdict: dict) -> None:
+    """Send each evaluator check to Langfuse as a score on this evaluation step,
+    so they can be charted and filtered instead of sitting in the output text."""
+    try:
+        lf = get_client()
+        for name in ("faithfulness", "completeness"):
+            text = verdict.get(name)
+            if text:  # completeness is skipped when faithfulness short-circuits
+                lf.score_current_span(name=name, value=_score(text), data_type="NUMERIC",
+                                      comment=_field(text, "REASON")[:500] or None)
+        d = verdict.get("disclaimer")
+        if d:
+            lf.score_current_span(name="disclaimer_present", data_type="BOOLEAN",
+                                  value=1 if "PRESENT" in d.upper() else 0)
+        c = verdict.get("citation")
+        if c:
+            cited = "CITED" in c.upper() and "NOT_CITED" not in c.upper()
+            lf.score_current_span(name="sources_cited", value=1 if cited else 0, data_type="BOOLEAN")
+        lf.score_current_span(name="eval_sufficient", data_type="BOOLEAN",
+                              value=1 if verdict.get("verdict") == "SUFFICIENT" else 0)
+    except Exception as e:  # observability must never break the answer
+        logger.debug("could not record evaluator scores: %s", e)
+
+
+def _record_final_verdict(verified: bool, attempts: int) -> None:
+    """Trace-level outcome for the whole question: verified or not, and how many drafts it took."""
+    try:
+        lf = get_client()
+        lf.score_current_trace(name="answer_verified", value=1 if verified else 0, data_type="BOOLEAN")
+        lf.score_current_trace(name="draft_attempts", value=attempts, data_type="NUMERIC")
+    except Exception as e:
+        logger.debug("could not record final verdict: %s", e)
+
+
 @observe()
 def evaluation__agent(state: AbilifyState) -> dict:
     verdict = evaluate(
@@ -356,7 +429,9 @@ def evaluation__agent(state: AbilifyState) -> dict:
         answer=state["current_answer"],
         context=state.get("retrieved_context", ""),
     )
+    _record_eval_scores(verdict)
     if verdict["verdict"] == "SUFFICIENT":
+        _record_final_verdict(True, state.get("retry_count", 0) + 1)
         return {
             "eval_result": "Satisfied",
             "final_answer": state["current_answer"],
@@ -374,6 +449,7 @@ def evaluation__agent(state: AbilifyState) -> dict:
         "eval_missing_info": missing_info,
     }
     if retry_count >= 2:
+        _record_final_verdict(False, retry_count)
         result["final_answer"] = state.get(
             "current_answer",
             "I could not find sufficient information. Please consult your doctor.",

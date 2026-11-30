@@ -10,6 +10,7 @@ turns within a single Streamlit session so the checkpointer can see history.
 import os
 import time
 import uuid
+from contextlib import ExitStack
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -54,6 +55,24 @@ with col2:
         st.session_state.thread_id = str(uuid.uuid4())
         st.rerun()
 
+
+def _langfuse_question_trace(stack: ExitStack, thread_id: str):
+    """Group all steps of one question into a single Langfuse trace, and all
+    questions of a thread into one session. Nothing raw is recorded: the trace
+    input is set later to the redacted query. Returns None if Langfuse is off."""
+    if not (os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY")):
+        return None
+    try:
+        from langfuse import get_client, propagate_attributes
+
+        lf = get_client()
+        stack.enter_context(lf.start_as_current_observation(name="abilify_question", as_type="span"))
+        stack.enter_context(propagate_attributes(session_id=thread_id, trace_name="abilify_question"))
+        return lf
+    except Exception:
+        return None
+
+
 SPECIALISTS = {"clinical_agent", "drug_interaction_agent", "safety_agent"}
 
 
@@ -62,10 +81,10 @@ def _short(text: str, limit: int = 160) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "\u2026"
 
 
-def describe_step(node: str, update: dict, is_retry: bool = False) -> str | None:
+def describe_step(node: str, update: dict, is_retry: bool = False, question: str = "") -> str | None:
     """Turn one LangGraph node update into a short, human-readable step line."""
     if node == "redact_pii":
-        if update.get("query") != update.get("original_query"):
+        if update.get("query") != question:
             return "PII redacted locally (Presidio) before any LLM call"
         return "PII check: nothing to redact"
     if node == "question_checking":
@@ -100,7 +119,9 @@ if submit and question.strip():
     redacted_query = None
     t0 = time.perf_counter()
 
-    with st.status("Running the agent pipeline...", expanded=True) as status:
+    trace_stack = ExitStack()
+    lf = _langfuse_question_trace(trace_stack, st.session_state.thread_id)
+    with trace_stack, st.status("Running the agent pipeline...", expanded=True) as status:
         try:
             # stream_mode="updates" yields {node_name: state_update} as each
             # graph node finishes, so steps appear live instead of one spinner.
@@ -110,7 +131,7 @@ if submit and question.strip():
                         continue
                     if node == "redact_pii":
                         redacted_query = update.get("query")
-                    line = describe_step(node, update, is_retry=node in drafted_by)
+                    line = describe_step(node, update, is_retry=node in drafted_by, question=question)
                     if node in SPECIALISTS:
                         drafted_by.add(node)
                     if line:
@@ -121,6 +142,15 @@ if submit and question.strip():
             status.update(label="Pipeline failed", state="error", expanded=True)
             st.error(f"{type(e).__name__}: {e}")
             st.stop()
+        if lf is not None:
+            try:  # redacted query + final answer only; never the raw question
+                final_state = app.get_state(config).values
+                lf.set_current_trace_io(
+                    input=redacted_query,
+                    output=final_state.get("final_answer") or final_state.get("current_answer"),
+                )
+            except Exception:
+                pass
         status.update(
             label=f"Done in {time.perf_counter() - t0:.1f}s",
             state="complete",
@@ -150,6 +180,6 @@ if submit and question.strip():
             "retry_count": result.get("retry_count"),
             "eval_feedback": result.get("eval_feedback"),
             "redacted_query": result.get("query"),
-            "original_query": result.get("original_query"),
+            "original_query": question,  # kept in the UI only, never in graph state
             "steps": steps,
         })

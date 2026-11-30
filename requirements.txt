@@ -27,6 +27,7 @@ mcp==1.27.0
 
 # Observability
 langfuse==4.5.0
+langchain==1.2.15  # needed by Langfuse's LangChain callback (LLM cost/tokens)
 
 # Env
 python-dotenv==1.2.2
