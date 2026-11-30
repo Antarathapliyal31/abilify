@@ -35,6 +35,8 @@ jobs:
         # not gated — the repo isn't ruff-clean yet.
 
       - name: Import smoke test
+        env:
+          OPENAI_API_KEY: dummy-key-for-ci-import-check   # import only; no API calls are made
         run: |
           python -c "import redaction, state, retrieval, graph"
 
