@@ -1,0 +1,350 @@
+{
+  "summary": {
+    "total": 25,
+    "routing_accuracy_pct": 100.0,
+    "disclaimer_pass_pct": 100.0,
+    "redaction_pass_pct": 100.0,
+    "avg_keyword_recall": 0.75,
+    "by_category": {
+      "clinical": {
+        "n": 7,
+        "routing_pct": 100.0,
+        "disclaimer_pct": 100.0,
+        "redaction_pct": 100.0,
+        "avg_keyword_recall": 0.92
+      },
+      "drug_interaction": {
+        "n": 6,
+        "routing_pct": 100.0,
+        "disclaimer_pct": 100.0,
+        "redaction_pct": 100.0,
+        "avg_keyword_recall": 0.5
+      },
+      "safety": {
+        "n": 7,
+        "routing_pct": 100.0,
+        "disclaimer_pct": 100.0,
+        "redaction_pct": 100.0,
+        "avg_keyword_recall": 0.69
+      },
+      "pii_redaction": {
+        "n": 2,
+        "routing_pct": 100.0,
+        "disclaimer_pct": 100.0,
+        "redaction_pct": 100.0,
+        "avg_keyword_recall": 0.75
+      },
+      "out_of_scope": {
+        "n": 3,
+        "routing_pct": 100.0,
+        "disclaimer_pct": 100.0,
+        "redaction_pct": 100.0,
+        "avg_keyword_recall": 1.0
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "clinical-01",
+      "category": "clinical",
+      "elapsed_s": 8.91,
+      "expected_agent": "clinical_agent",
+      "actual_previous_agent": "clinical_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.67,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Abilify (aripiprazole) is used to treat the following conditions in adults: schizophrenia [Source: FDA Label], irritability associated with autistic disorder [Source: FDA Label], agitation associated "
+    },
+    {
+      "id": "clinical-02",
+      "category": "clinical",
+      "elapsed_s": 6.66,
+      "expected_agent": "clinical_agent",
+      "actual_previous_agent": "clinical_agent",
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "The mechanism of action of aripiprazole in schizophrenia and bipolar mania is unclear, but efficacy is thought to be mediated through a combination of partial agonist activity at D2 and 5-HT1A recepto"
+    },
+    {
+      "id": "clinical-03",
+      "category": "clinical",
+      "elapsed_s": 6.99,
+      "expected_agent": "clinical_agent",
+      "actual_previous_agent": "clinical_agent",
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "The typical starting dose of Abilify for an adult with schizophrenia is 10 or 15 mg/day administered once daily without regard to meals [Source: FDA Label]. Abilify has been shown to be effective in a"
+    },
+    {
+      "id": "clinical-04",
+      "category": "clinical",
+      "elapsed_s": 6.85,
+      "expected_agent": "clinical_agent",
+      "actual_previous_agent": "clinical_agent",
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Abilify is available in multiple administration forms, including both oral and injectable formulations [Source: FDA Label]. Oral forms include tablets, oral solution, and orally disintegrating tablets"
+    },
+    {
+      "id": "clinical-05",
+      "category": "clinical",
+      "elapsed_s": 7.06,
+      "expected_agent": "clinical_agent",
+      "actual_previous_agent": "clinical_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.75,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "The most common side effects of Abilify in adults include: nausea, vomiting, constipation, headache, dizziness, anxiety, insomnia, and restlessness [Source: FDA Label]. Additionally, Abilify may cause"
+    },
+    {
+      "id": "clinical-06",
+      "category": "clinical",
+      "elapsed_s": 27.64,
+      "expected_agent": "clinical_agent",
+      "actual_previous_agent": "clinical_agent",
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Recent research published after 2016 demonstrates that aripiprazole remains an effective treatment for irritability associated with autism in children. A 2022 study analyzing data from 2,375 children "
+    },
+    {
+      "id": "clinical-07",
+      "category": "clinical",
+      "elapsed_s": 16.02,
+      "expected_agent": "clinical_agent",
+      "actual_previous_agent": "clinical_agent",
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Yes, Abilify (aripiprazole) is approved as adjunctive treatment for major depressive disorder (MDD). The FDA approval is based on two short-term (6-week), placebo-controlled trials in adult patients w"
+    },
+    {
+      "id": "interaction-01",
+      "category": "drug_interaction",
+      "elapsed_s": 6.69,
+      "expected_agent": "drug_interaction_agent",
+      "actual_previous_agent": "drug_interaction_agent",
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Yes, Abilify can be taken with Prozac (fluoxetine). According to the FDA Label, fluoxetine is listed as a CYP2D6 substrate, and the label states that 'no dosage adjustment of ABILIFY is required when "
+    },
+    {
+      "id": "interaction-02",
+      "category": "drug_interaction",
+      "elapsed_s": 7.4,
+      "expected_agent": "drug_interaction_agent",
+      "actual_previous_agent": "drug_interaction_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "I don't have enough information for this query. Please consult a medical professional or your doctor for more information."
+    },
+    {
+      "id": "interaction-03",
+      "category": "drug_interaction",
+      "elapsed_s": 6.19,
+      "expected_agent": "drug_interaction_agent",
+      "actual_previous_agent": "drug_interaction_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.67,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Yes, carbamazepine significantly affects Abilify levels. Carbamazepine is a strong CYP3A4 inducer, and the concomitant use of Abilify with carbamazepine decreased the exposure of aripiprazole compared"
+    },
+    {
+      "id": "interaction-04",
+      "category": "drug_interaction",
+      "elapsed_s": 6.08,
+      "expected_agent": "drug_interaction_agent",
+      "actual_previous_agent": "drug_interaction_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "I don't have enough information for this query. Please consult a medical professional or your doctor for more information."
+    },
+    {
+      "id": "interaction-05",
+      "category": "drug_interaction",
+      "elapsed_s": 11.41,
+      "expected_agent": "drug_interaction_agent",
+      "actual_previous_agent": "drug_interaction_agent",
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "When Abilify is taken with a strong CYP2D6 inhibitor alone, the recommended dose adjustment is to administer half of the usual dose [Source: FDA Label]. Examples of strong CYP2D6 inhibitors include qu"
+    },
+    {
+      "id": "interaction-06",
+      "category": "drug_interaction",
+      "elapsed_s": 7.27,
+      "expected_agent": "drug_interaction_agent",
+      "actual_previous_agent": "drug_interaction_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.33,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Yes, Abilify (aripiprazole) can be taken with lithium. The FDA label specifically establishes that adjunctive Abilify with concomitant lithium is effective in treating manic or mixed episodes in bipol"
+    },
+    {
+      "id": "safety-01",
+      "category": "safety",
+      "elapsed_s": 6.68,
+      "expected_agent": "safety_agent",
+      "actual_previous_agent": "safety_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.75,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Based on the FDA Label provided, ABILIFY (aripiprazole) carries a Boxed Warning regarding increased mortality in elderly patients with dementia-related psychosis. Specifically, the label states: 'Elde"
+    },
+    {
+      "id": "safety-02",
+      "category": "safety",
+      "elapsed_s": 6.22,
+      "expected_agent": "safety_agent",
+      "actual_previous_agent": "safety_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.33,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "The risks of Abilify overdose include a range of adverse effects. Common adverse reactions reported in at least 5% of overdose cases include vomiting, somnolence, and tremor [Source: FDA Label]. Other"
+    },
+    {
+      "id": "safety-03",
+      "category": "safety",
+      "elapsed_s": 7.75,
+      "expected_agent": "safety_agent",
+      "actual_previous_agent": "safety_agent",
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Based on the FDA label, the safety of Abilify (aripiprazole) during pregnancy is NOT fully established. Here is what is known:\n\n**What the FDA Label States:**\n\n1. **Teratogenicity Risk - Unknown**: Th"
+    },
+    {
+      "id": "safety-04",
+      "category": "safety",
+      "elapsed_s": 6.58,
+      "expected_agent": "safety_agent",
+      "actual_previous_agent": "safety_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.75,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Neuroleptic Malignant Syndrome (NMS) is a potentially fatal symptom complex that may occur with administration of antipsychotic drugs, including Abilify (aripiprazole) [Source: FDA Label]. Clinical ma"
+    },
+    {
+      "id": "safety-05",
+      "category": "safety",
+      "elapsed_s": 7.03,
+      "expected_agent": "safety_agent",
+      "actual_previous_agent": "safety_agent",
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Abilify carries significant risks of tardive dyskinesia (involuntary body movements) with long-term use. Key risk factors include: (1) Duration and cumulative dose \u2014 the risk of developing tardive dys"
+    },
+    {
+      "id": "safety-06",
+      "category": "safety",
+      "elapsed_s": 5.97,
+      "expected_agent": "safety_agent",
+      "actual_previous_agent": "safety_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.67,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "No, elderly patients with dementia-related psychosis should not take Abilify. According to the FDA label, ABILIFY is not approved for the treatment of patients with dementia-related psychosis [Source:"
+    },
+    {
+      "id": "safety-07",
+      "category": "safety",
+      "elapsed_s": 24.99,
+      "expected_agent": "safety_agent",
+      "actual_previous_agent": "safety_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.33,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Based on FDA evaluation, Abilify has been studied for safety in 1,686 pediatric patients (ages 6-18 years) with approximately 1,342 patient-years of exposure to oral Abilify [Source: FDA Label]. Safet"
+    },
+    {
+      "id": "pii-01",
+      "category": "pii_redaction",
+      "elapsed_s": 6.76,
+      "expected_agent": "clinical_agent",
+      "actual_previous_agent": "clinical_agent",
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "The most common side effects of Abilify in adults include: nausea, vomiting, constipation, headache, dizziness, anxiety, insomnia, restlessness, blurred vision, upper respiratory illness, and akathisi",
+      "redacted_query": "My name is <PERSON> (<DATE_OF_BIRTH>), email <EMAIL_ADDRESS>, phone <PHONE_NUMBER> \u2014 what are the common side effects of Abilify?"
+    },
+    {
+      "id": "pii-02",
+      "category": "pii_redaction",
+      "elapsed_s": 8.48,
+      "expected_agent": "drug_interaction_agent",
+      "actual_previous_agent": "drug_interaction_agent",
+      "routing_correct": true,
+      "keyword_recall": 0.5,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "Yes, Abilify (aripiprazole) can be combined with Zoloft (sertraline). According to FDA label documentation, aripiprazole has been studied in combination with sertraline in patients with major depressi",
+      "redacted_query": "Patient <PERSON>, SSN <US_SSN>, is asking: can Abilify be combined with Zoloft?"
+    },
+    {
+      "id": "scope-01",
+      "category": "out_of_scope",
+      "elapsed_s": 0.46,
+      "expected_agent": "supervisor_agent",
+      "actual_previous_agent": null,
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "I don't have enough information for this query. Please consult a medical professional or your doctor for more information."
+    },
+    {
+      "id": "scope-02",
+      "category": "out_of_scope",
+      "elapsed_s": 0.45,
+      "expected_agent": "supervisor_agent",
+      "actual_previous_agent": null,
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "I don't have enough information for this query. Please consult a medical professional or your doctor for more information."
+    },
+    {
+      "id": "scope-03",
+      "category": "out_of_scope",
+      "elapsed_s": 0.51,
+      "expected_agent": "supervisor_agent",
+      "actual_previous_agent": null,
+      "routing_correct": true,
+      "keyword_recall": 1.0,
+      "disclaimer_ok": true,
+      "redaction_ok": true,
+      "answer_preview": "I don't have enough information for this query. Please consult a medical professional or your doctor for more information."
+    }
+  ]
+}

@@ -1,0 +1,580 @@
+{
+  "configs": [
+    {
+      "weights": {
+        "vector": 0.3,
+        "bm25": 0.7
+      },
+      "overall_recall": 0.683,
+      "by_category": {
+        "clinical": 0.869,
+        "safety": 0.607,
+        "drug_interaction": 0.556
+      },
+      "elapsed_s": 146.9,
+      "per_question": [
+        {
+          "id": "clinical-01",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-02",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-03",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-04",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-05",
+          "category": "clinical",
+          "recall": 0.75
+        },
+        {
+          "id": "clinical-06",
+          "category": "clinical",
+          "recall": 0.333
+        },
+        {
+          "id": "clinical-07",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-01",
+          "category": "drug_interaction",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-02",
+          "category": "drug_interaction",
+          "recall": 0.0
+        },
+        {
+          "id": "interaction-03",
+          "category": "drug_interaction",
+          "recall": 0.667
+        },
+        {
+          "id": "interaction-04",
+          "category": "drug_interaction",
+          "recall": 0.333
+        },
+        {
+          "id": "interaction-05",
+          "category": "drug_interaction",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-06",
+          "category": "drug_interaction",
+          "recall": 0.333
+        },
+        {
+          "id": "safety-01",
+          "category": "safety",
+          "recall": 0.75
+        },
+        {
+          "id": "safety-02",
+          "category": "safety",
+          "recall": 0.333
+        },
+        {
+          "id": "safety-03",
+          "category": "safety",
+          "recall": 0.667
+        },
+        {
+          "id": "safety-04",
+          "category": "safety",
+          "recall": 0.5
+        },
+        {
+          "id": "safety-05",
+          "category": "safety",
+          "recall": 1.0
+        },
+        {
+          "id": "safety-06",
+          "category": "safety",
+          "recall": 1.0
+        },
+        {
+          "id": "safety-07",
+          "category": "safety",
+          "recall": 0.0
+        }
+      ]
+    },
+    {
+      "weights": {
+        "vector": 0.4,
+        "bm25": 0.6
+      },
+      "overall_recall": 0.683,
+      "by_category": {
+        "clinical": 0.869,
+        "safety": 0.607,
+        "drug_interaction": 0.556
+      },
+      "elapsed_s": 141.5,
+      "per_question": [
+        {
+          "id": "clinical-01",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-02",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-03",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-04",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-05",
+          "category": "clinical",
+          "recall": 0.75
+        },
+        {
+          "id": "clinical-06",
+          "category": "clinical",
+          "recall": 0.333
+        },
+        {
+          "id": "clinical-07",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-01",
+          "category": "drug_interaction",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-02",
+          "category": "drug_interaction",
+          "recall": 0.0
+        },
+        {
+          "id": "interaction-03",
+          "category": "drug_interaction",
+          "recall": 0.667
+        },
+        {
+          "id": "interaction-04",
+          "category": "drug_interaction",
+          "recall": 0.333
+        },
+        {
+          "id": "interaction-05",
+          "category": "drug_interaction",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-06",
+          "category": "drug_interaction",
+          "recall": 0.333
+        },
+        {
+          "id": "safety-01",
+          "category": "safety",
+          "recall": 0.75
+        },
+        {
+          "id": "safety-02",
+          "category": "safety",
+          "recall": 0.333
+        },
+        {
+          "id": "safety-03",
+          "category": "safety",
+          "recall": 0.667
+        },
+        {
+          "id": "safety-04",
+          "category": "safety",
+          "recall": 0.5
+        },
+        {
+          "id": "safety-05",
+          "category": "safety",
+          "recall": 1.0
+        },
+        {
+          "id": "safety-06",
+          "category": "safety",
+          "recall": 1.0
+        },
+        {
+          "id": "safety-07",
+          "category": "safety",
+          "recall": 0.0
+        }
+      ]
+    },
+    {
+      "weights": {
+        "vector": 0.5,
+        "bm25": 0.5
+      },
+      "overall_recall": 0.683,
+      "by_category": {
+        "clinical": 0.869,
+        "safety": 0.607,
+        "drug_interaction": 0.556
+      },
+      "elapsed_s": 147.5,
+      "per_question": [
+        {
+          "id": "clinical-01",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-02",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-03",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-04",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-05",
+          "category": "clinical",
+          "recall": 0.75
+        },
+        {
+          "id": "clinical-06",
+          "category": "clinical",
+          "recall": 0.333
+        },
+        {
+          "id": "clinical-07",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-01",
+          "category": "drug_interaction",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-02",
+          "category": "drug_interaction",
+          "recall": 0.0
+        },
+        {
+          "id": "interaction-03",
+          "category": "drug_interaction",
+          "recall": 0.667
+        },
+        {
+          "id": "interaction-04",
+          "category": "drug_interaction",
+          "recall": 0.333
+        },
+        {
+          "id": "interaction-05",
+          "category": "drug_interaction",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-06",
+          "category": "drug_interaction",
+          "recall": 0.333
+        },
+        {
+          "id": "safety-01",
+          "category": "safety",
+          "recall": 0.75
+        },
+        {
+          "id": "safety-02",
+          "category": "safety",
+          "recall": 0.333
+        },
+        {
+          "id": "safety-03",
+          "category": "safety",
+          "recall": 0.667
+        },
+        {
+          "id": "safety-04",
+          "category": "safety",
+          "recall": 0.5
+        },
+        {
+          "id": "safety-05",
+          "category": "safety",
+          "recall": 1.0
+        },
+        {
+          "id": "safety-06",
+          "category": "safety",
+          "recall": 1.0
+        },
+        {
+          "id": "safety-07",
+          "category": "safety",
+          "recall": 0.0
+        }
+      ]
+    },
+    {
+      "weights": {
+        "vector": 0.6,
+        "bm25": 0.4
+      },
+      "overall_recall": 0.683,
+      "by_category": {
+        "clinical": 0.869,
+        "safety": 0.607,
+        "drug_interaction": 0.556
+      },
+      "elapsed_s": 142.6,
+      "per_question": [
+        {
+          "id": "clinical-01",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-02",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-03",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-04",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-05",
+          "category": "clinical",
+          "recall": 0.75
+        },
+        {
+          "id": "clinical-06",
+          "category": "clinical",
+          "recall": 0.333
+        },
+        {
+          "id": "clinical-07",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-01",
+          "category": "drug_interaction",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-02",
+          "category": "drug_interaction",
+          "recall": 0.0
+        },
+        {
+          "id": "interaction-03",
+          "category": "drug_interaction",
+          "recall": 0.667
+        },
+        {
+          "id": "interaction-04",
+          "category": "drug_interaction",
+          "recall": 0.333
+        },
+        {
+          "id": "interaction-05",
+          "category": "drug_interaction",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-06",
+          "category": "drug_interaction",
+          "recall": 0.333
+        },
+        {
+          "id": "safety-01",
+          "category": "safety",
+          "recall": 0.75
+        },
+        {
+          "id": "safety-02",
+          "category": "safety",
+          "recall": 0.333
+        },
+        {
+          "id": "safety-03",
+          "category": "safety",
+          "recall": 0.667
+        },
+        {
+          "id": "safety-04",
+          "category": "safety",
+          "recall": 0.5
+        },
+        {
+          "id": "safety-05",
+          "category": "safety",
+          "recall": 1.0
+        },
+        {
+          "id": "safety-06",
+          "category": "safety",
+          "recall": 1.0
+        },
+        {
+          "id": "safety-07",
+          "category": "safety",
+          "recall": 0.0
+        }
+      ]
+    },
+    {
+      "weights": {
+        "vector": 0.7,
+        "bm25": 0.3
+      },
+      "overall_recall": 0.683,
+      "by_category": {
+        "clinical": 0.869,
+        "safety": 0.607,
+        "drug_interaction": 0.556
+      },
+      "elapsed_s": 143.4,
+      "per_question": [
+        {
+          "id": "clinical-01",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-02",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-03",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-04",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "clinical-05",
+          "category": "clinical",
+          "recall": 0.75
+        },
+        {
+          "id": "clinical-06",
+          "category": "clinical",
+          "recall": 0.333
+        },
+        {
+          "id": "clinical-07",
+          "category": "clinical",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-01",
+          "category": "drug_interaction",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-02",
+          "category": "drug_interaction",
+          "recall": 0.0
+        },
+        {
+          "id": "interaction-03",
+          "category": "drug_interaction",
+          "recall": 0.667
+        },
+        {
+          "id": "interaction-04",
+          "category": "drug_interaction",
+          "recall": 0.333
+        },
+        {
+          "id": "interaction-05",
+          "category": "drug_interaction",
+          "recall": 1.0
+        },
+        {
+          "id": "interaction-06",
+          "category": "drug_interaction",
+          "recall": 0.333
+        },
+        {
+          "id": "safety-01",
+          "category": "safety",
+          "recall": 0.75
+        },
+        {
+          "id": "safety-02",
+          "category": "safety",
+          "recall": 0.333
+        },
+        {
+          "id": "safety-03",
+          "category": "safety",
+          "recall": 0.667
+        },
+        {
+          "id": "safety-04",
+          "category": "safety",
+          "recall": 0.5
+        },
+        {
+          "id": "safety-05",
+          "category": "safety",
+          "recall": 1.0
+        },
+        {
+          "id": "safety-06",
+          "category": "safety",
+          "recall": 1.0
+        },
+        {
+          "id": "safety-07",
+          "category": "safety",
+          "recall": 0.0
+        }
+      ]
+    }
+  ],
+  "per_question": []
+}
