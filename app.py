@@ -40,6 +40,15 @@ app, redact = _bootstrap()
 
 if "thread_id" not in st.session_state:
     st.session_state.thread_id = str(uuid.uuid4())
+if "history" not in st.session_state:
+    st.session_state.history = []  # (question, answer) pairs shown in the UI for this thread
+
+if st.session_state.history:
+    st.markdown("**Earlier in this conversation**")
+    for i, (q, ans) in enumerate(st.session_state.history, start=1):
+        with st.expander(f"Q{i}: {q[:90]}{'…' if len(q) > 90 else ''}"):
+            st.markdown(ans)
+    st.caption("Follow-up questions can refer to these earlier answers.")
 
 question = st.text_area(
     "Ask a question about Abilify (aripiprazole):",
@@ -53,6 +62,7 @@ with col1:
 with col2:
     if st.button("New thread", use_container_width=True):
         st.session_state.thread_id = str(uuid.uuid4())
+        st.session_state.history = []
         st.rerun()
 
 
@@ -87,6 +97,12 @@ def describe_step(node: str, update: dict, is_retry: bool = False, question: str
         if update.get("query") != question:
             return "PII redacted locally (Presidio) before any LLM call"
         return "PII check: nothing to redact"
+    if node == "rewrite_followup":
+        if update.get("query"):
+            return f"Follow-up rewritten as a standalone question: \u201c{_short(update['query'], 140)}\u201d"
+        return None
+    if node == "record_turn":
+        return None
     if node == "question_checking":
         if update.get("next") == "valid":
             return "Scope check: question is about Abilify"
@@ -116,6 +132,7 @@ if submit and question.strip():
     config = {"configurable": {"thread_id": st.session_state.thread_id}}
     steps: list[str] = []
     drafted_by: set[str] = set()
+    answered_by_supervisor = False
     redacted_query = None
     t0 = time.perf_counter()
 
@@ -134,6 +151,8 @@ if submit and question.strip():
                     line = describe_step(node, update, is_retry=node in drafted_by, question=question)
                     if node in SPECIALISTS:
                         drafted_by.add(node)
+                    if node == "supervisor_agent":
+                        answered_by_supervisor = True
                     if line:
                         elapsed = time.perf_counter() - t0
                         steps.append(f"{line} ({elapsed:.1f}s)")
@@ -164,13 +183,14 @@ if submit and question.strip():
             st.code(redacted_query)
 
     st.subheader("Answer")
-    if result.get("eval_result") == "Unsatisfied":
+    if result.get("eval_result") == "Unsatisfied" and not answered_by_supervisor:
         st.warning(
             "\u26a0\ufe0f **This answer could not be verified.** "
             f"The evaluation agent flagged: {result.get('eval_feedback') or 'insufficient answer'}"
         )
     final = result.get("final_answer") or result.get("current_answer") or ""
     st.markdown(final)
+    st.session_state.history.append((question, final))
 
     with st.expander("Debug"):
         st.json({
@@ -179,7 +199,9 @@ if submit and question.strip():
             "eval_result": result.get("eval_result"),
             "retry_count": result.get("retry_count"),
             "eval_feedback": result.get("eval_feedback"),
-            "redacted_query": result.get("query"),
+            "redacted_query": redacted_query,
+            # set only when a follow-up was rewritten using earlier turns
+            "standalone_query": result.get("query") if result.get("query") != redacted_query else None,
             "original_query": question,  # kept in the UI only, never in graph state
             "steps": steps,
         })

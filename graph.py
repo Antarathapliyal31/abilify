@@ -6,6 +6,7 @@ import re
 from langgraph.graph import END, StateGraph
 from langfuse import get_client, observe
 from langgraph.checkpoint.memory import MemorySaver
+from langchain_core.messages import AIMessage, HumanMessage
 
 from state import AbilifyState
 from agents.clinical_agent import executor as clinical_agent
@@ -186,6 +187,43 @@ def _prepare_specialist_input(state: AbilifyState) -> tuple[str, str]:
     return agent_query, context
 
 
+
+# --- Multi-turn ---------------------------------------------------------------
+# Each finished turn (redacted question + final answer) is appended to
+# state["messages"]; the checkpointer keeps it per thread. A follow-up like
+# "what about for children?" is rewritten into a standalone question before the
+# scope check, so routing, retrieval and evaluation all see the full question.
+_HISTORY_TURNS = 3          # how many earlier turns the rewriter sees
+_HISTORY_ANSWER_CHARS = 400  # answers are only for resolving "it"/"her"; intent comes from user questions
+
+
+def _recent_history(messages: list) -> str:
+    """Numbered earlier turns. User questions are kept in FULL (they carry the
+    intent, including every sub-question); assistant answers are trimmed."""
+    msgs = (messages or [])[-2 * _HISTORY_TURNS:]
+    lines, turn = [], 0
+    for m in msgs:
+        text = _as_text(m.content)
+        if isinstance(m, HumanMessage):
+            turn += 1
+            lines.append(f"Turn {turn} - User question: {text}")
+        else:
+            if len(text) > _HISTORY_ANSWER_CHARS:
+                text = text[:_HISTORY_ANSWER_CHARS] + "..."
+            lines.append(f"Turn {turn} - Assistant answer (trimmed): {text}")
+    return "\n".join(lines)
+
+
+_ITERATION_LIMIT_MARKERS = ("stopped due to iteration limit", "stopped due to max iterations")
+
+
+def _hit_iteration_limit(output: str) -> bool:
+    """LangChain returns this text instead of an answer when the agent runs out
+    of steps; treat it as 'no answer' so the user gets the safe fallback."""
+    low = (output or "").lower()
+    return any(marker in low for marker in _ITERATION_LIMIT_MARKERS)
+
+
 # capture_input/output=False: this is the only node that sees raw text, so it
 # must not be recorded by Langfuse. Every later node only sees redacted text.
 @observe(capture_input=False, capture_output=False)
@@ -209,6 +247,62 @@ def redact_pii(state: AbilifyState) -> dict:
         "eval_result": "",
         "final_answer": "",
     }
+
+
+@observe()
+def rewrite_followup(state: AbilifyState) -> dict:
+    """Turn a follow-up into a standalone question using recent turns.
+
+    First question in a thread: no history, no LLM call, nothing changes.
+    The history only ever contains redacted text and final answers.
+    """
+    history = _recent_history(state.get("messages", []))
+    if not history:
+        return {}
+    question = state["query"]
+    prompt = f"""You rewrite follow-up messages into standalone questions for an Abilify (aripiprazole) clinical Q&A system.
+
+Conversation so far (oldest first):
+<history>
+{history}
+</history>
+
+New user message:
+<question>{question}</question>
+
+Rules:
+1. If the new message is already a complete standalone question, return it EXACTLY unchanged.
+2. References ("it", "her", "the baby", "that dose", "and for children?"): fill in what they
+   refer to from the history (drug, condition, population, dose).
+3. Substitutions ("X instead", "what if ... X", "what about X", "and with X?"): find the earlier
+   USER question that mentioned the item being replaced, copy that question, swap in X, and
+   KEEP EVERY PART of it. If it asked two things (e.g. risks AND whether the dose must change),
+   the rewrite must still ask both. Do not swap in topics from other turns.
+4. Take the intent from the user's own earlier questions; use assistant answers only to
+   resolve references, never as the source of what to ask.
+5. Keep placeholders like <PERSON> exactly as written. Do not answer the question.
+
+Examples:
+- Earlier user question: "I take Abilify 15 mg and my doctor wants to add paroxetine. What are the
+  risks to the baby, and does my Abilify dose need to change?"
+  New message: "what if my doctor chose fluoxetine instead?"
+  Rewrite: "I take Abilify 15 mg and my doctor wants to add fluoxetine instead of paroxetine. What
+  are the risks to the baby, and does my Abilify dose need to change?"
+- Earlier user question: "Is Abilify safe during pregnancy?"  New message: "can i breastfeed while taking it?"
+  Rewrite: "Can I breastfeed while taking Abilify?"
+- New message: "What is the black box warning for Abilify?"  Rewrite: unchanged (already standalone).
+
+Return only the question text, nothing else."""
+    try:
+        response = llm.invoke(prompt)
+        rewritten = _as_text(response.content).strip().strip('"').strip()
+    except Exception as e:
+        logger.warning("follow-up rewrite failed (%s); using the original question", e)
+        return {}
+    if not rewritten or len(rewritten) > 4 * len(question) + 300:
+        return {}
+    return {"query": rewritten}
+
 
 @observe()
 def question_checking(state: AbilifyState) -> dict:
@@ -286,6 +380,14 @@ def clinical__agent(state: AbilifyState) -> dict:
     })
     output = _as_text(response["output"])
     retrieved_context = _with_tool_context(retrieved_context, response)
+    if _hit_iteration_limit(output):
+        logger.warning("clinical_agent hit its iteration limit; returning the safe fallback")
+        return {
+            "next": "Unsatisfied",
+            "current_answer": "",
+            "previous_agent": "clinical_agent",
+            "retrieved_context": retrieved_context,
+        }
 
     try:
         start = output.find("{")
@@ -324,6 +426,14 @@ def drug_interaction__agent(state: AbilifyState) -> dict:
     })
     output = _as_text(response["output"])
     retrieved_context = _with_tool_context(retrieved_context, response)
+    if _hit_iteration_limit(output):
+        logger.warning("drug_interaction_agent hit its iteration limit; returning the safe fallback")
+        return {
+            "next": "Unsatisfied",
+            "current_answer": "",
+            "previous_agent": "drug_interaction_agent",
+            "retrieved_context": retrieved_context,
+        }
     try:
         start = output.find("{")
         end = output.rfind("}") + 1
@@ -360,6 +470,14 @@ def safety__agent(state: AbilifyState) -> dict:
     })
     output = _as_text(response["output"])
     retrieved_context = _with_tool_context(retrieved_context, response)
+    if _hit_iteration_limit(output):
+        logger.warning("safety_agent hit its iteration limit; returning the safe fallback")
+        return {
+            "next": "Unsatisfied",
+            "current_answer": "",
+            "previous_agent": "safety_agent",
+            "retrieved_context": retrieved_context,
+        }
     try:
         start = output.find("{")
         end = output.rfind("}") + 1
@@ -388,9 +506,15 @@ def safety__agent(state: AbilifyState) -> dict:
         }
 
 
+def _langfuse_enabled() -> bool:
+    return bool(os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY"))
+
+
 def _record_eval_scores(verdict: dict) -> None:
     """Send each evaluator check to Langfuse as a score on this evaluation step,
     so they can be charted and filtered instead of sitting in the output text."""
+    if not _langfuse_enabled():
+        return
     try:
         lf = get_client()
         for name in ("faithfulness", "completeness"):
@@ -414,6 +538,8 @@ def _record_eval_scores(verdict: dict) -> None:
 
 def _record_final_verdict(verified: bool, attempts: int) -> None:
     """Trace-level outcome for the whole question: verified or not, and how many drafts it took."""
+    if not _langfuse_enabled():
+        return
     try:
         lf = get_client()
         lf.score_current_trace(name="answer_verified", value=1 if verified else 0, data_type="BOOLEAN")
@@ -468,10 +594,18 @@ def supervisor_agent(state: AbilifyState) -> dict:
         "final_answer": "I don't have enough information for this query. Please consult a medical professional or your doctor for more information."
     }
 
+
+def record_turn(state: AbilifyState) -> dict:
+    """Append this turn (redacted standalone question + final answer) to the
+    conversation history used by rewrite_followup on the next question."""
+    answer = state.get("final_answer") or state.get("current_answer") or ""
+    return {"messages": [HumanMessage(content=state["query"]), AIMessage(content=answer)]}
+
 # Build graph
 graph = StateGraph(AbilifyState)
 
 graph.add_node("redact_pii", redact_pii)
+graph.add_node("rewrite_followup", rewrite_followup)
 graph.add_node("question_checking", question_checking)
 graph.add_node("agent_decision", agent_decision)
 graph.add_node("supervisor_agent", supervisor_agent)
@@ -479,11 +613,13 @@ graph.add_node("clinical_agent", clinical__agent)
 graph.add_node("drug_interaction_agent", drug_interaction__agent)
 graph.add_node("safety_agent", safety__agent)
 graph.add_node("evaluation_agent", evaluation__agent)
+graph.add_node("record_turn", record_turn)
 
 
 graph.set_entry_point("redact_pii")
 
-graph.add_edge("redact_pii", "question_checking")
+graph.add_edge("redact_pii", "rewrite_followup")
+graph.add_edge("rewrite_followup", "question_checking")
 
 graph.add_conditional_edges(
     "question_checking",
@@ -519,13 +655,14 @@ graph.add_conditional_edges(
     {"Satisfied": "evaluation_agent", "Unsatisfied": "supervisor_agent"}
 )
 
-graph.add_edge("supervisor_agent", END)
+graph.add_edge("supervisor_agent", "record_turn")
+graph.add_edge("record_turn", END)
 
 graph.add_conditional_edges(
     "evaluation_agent",
     route_after_evaluation,
     {
-        "END": END,
+        "END": "record_turn",
         "clinical_agent": "clinical_agent",
         "drug_interaction_agent": "drug_interaction_agent",
         "safety_agent": "safety_agent"
