@@ -50,6 +50,110 @@ def _strip_placeholders(text: str) -> str:
     return re.sub(r"\s{2,}", " ", cleaned).strip()
 
 
+
+def _field(text: str | None, name: str) -> str:
+    """Pull `NAME: value` out of an evaluator check's response ('' if absent)."""
+    if not text:
+        return ""
+    for line in text.splitlines():
+        line = line.strip()
+        if line.upper().startswith(name.upper() + ":"):
+            value = line.split(":", 1)[1].strip()
+            return "" if value.upper() in {"NONE", "N/A", ""} else value
+    return ""
+
+
+def _score(text: str | None) -> float:
+    try:
+        return float(_field(text, "SCORE"))
+    except ValueError:
+        return 0.0
+
+
+def _build_eval_feedback(verdict: dict) -> tuple[str, str]:
+    """Turn evaluate()'s raw check outputs into (feedback, missing_info).
+
+    Uses the same pass/fail rules as evaluate() so the feedback names exactly
+    the checks that failed.
+    """
+    parts: list[str] = []
+    missing: list[str] = []
+
+    f = verdict.get("faithfulness")
+    if f and _score(f) < 0.5:
+        msg = f"Faithfulness failed: {_field(f, 'REASON')}"
+        claims = _field(f, "UNFAITHFUL_CLAIMS")
+        if claims:
+            msg += f" Unsupported claims: {claims}"
+        parts.append(msg.strip())
+
+    c = verdict.get("completeness")
+    if c and _score(c) < 0.5:
+        info = _field(c, "MISSING_INFO")
+        msg = f"Completeness failed: {_field(c, 'REASON')}"
+        if info:
+            msg += f" Missing: {info}"
+            missing.append(info)
+        parts.append(msg.strip())
+
+    d = verdict.get("disclaimer")
+    if d and "PRESENT" not in d.upper():
+        parts.append(
+            "Medical disclaimer missing: end the answer with 'Consult a qualified "
+            "medical professional before making treatment decisions.'"
+        )
+
+    s = verdict.get("citation")
+    if s and ("NOT_CITED" in s.upper() or "CITED" not in s.upper()):
+        parts.append(
+            "Source citations missing: tag every factual claim with "
+            "[Source: FDA Label] or [Source: PubMed PMID]."
+        )
+
+    if not parts:  # INSUFFICIENT but no single check clearly failed
+        parts.append(
+            "Answer judged insufficient. "
+            + " ".join(x for x in (_field(f, "REASON"), _field(c, "REASON")) if x)
+        )
+    return " ".join(parts).strip(), "; ".join(missing)
+
+
+def _merge_context(previous: str, new_results) -> str:
+    """Append parent chunks from a retry search that aren't already in context."""
+    merged = previous or ""
+    for doc in new_results:
+        piece = attach_parent_context([doc])
+        if piece and piece not in merged:
+            merged = f"{merged}\n\n{piece}" if merged else piece
+    return merged
+
+
+def _prepare_specialist_input(state: AbilifyState) -> tuple[str, str]:
+    """Return (agent_query, retrieved_context) for a specialist node.
+
+    First attempt: plain retrieval on the query. Retry (eval_feedback set):
+    re-retrieve with the query plus what the evaluator said was missing, merge
+    that with the previous context, and tell the agent why it was rejected.
+    state["query"] itself is never changed, so the evaluator still judges the
+    answer against the original question.
+    """
+    query = state["query"]
+    feedback = state.get("eval_feedback") or ""
+    if not feedback:
+        results = hybrid_search_rerank(query)
+        return query, attach_parent_context(results)
+
+    missing = state.get("eval_missing_info") or ""
+    retrieval_query = f"{query} {missing}".strip()
+    results = hybrid_search_rerank(retrieval_query)
+    context = _merge_context(state.get("retrieved_context", ""), results)
+    agent_query = (
+        f"{query}\n\nYour previous answer was rejected because: {feedback} "
+        "Fix this in your new answer, using the FDA label context provided."
+    )
+    return agent_query, context
+
+
 @observe()
 def redact_pii(state: AbilifyState) -> dict:
     """Redact PII from the user query before any LLM sees it.
@@ -59,7 +163,17 @@ def redact_pii(state: AbilifyState) -> dict:
     """
     raw = state["query"]
     cleaned = redact(raw)
-    return {"original_query": raw, "query": cleaned}
+    # The checkpointer keeps state across turns in a thread, so reset the
+    # per-question fields here; otherwise retries/feedback leak between questions.
+    return {
+        "original_query": raw,
+        "query": cleaned,
+        "retry_count": 0,
+        "eval_feedback": "",
+        "eval_missing_info": "",
+        "eval_result": "",
+        "final_answer": "",
+    }
 
 @observe()
 def question_checking(state: AbilifyState) -> dict:
@@ -129,12 +243,10 @@ def agent_decision(state: AbilifyState) -> dict:
 
 @observe()
 def clinical__agent(state: AbilifyState) -> dict:
-    query = state["query"]
-    results = hybrid_search_rerank(query)
-    retrieved_context = attach_parent_context(results)
+    agent_query, retrieved_context = _prepare_specialist_input(state)
 
     response = clinical_agent.invoke({
-        "query": query,
+        "query": agent_query,
         "retrieved_context": retrieved_context
     })
     output = _as_text(response["output"])
@@ -143,7 +255,7 @@ def clinical__agent(state: AbilifyState) -> dict:
         start = output.find("{")
         end = output.rfind("}") + 1
         json_str = output[start:end]
-        result = json.loads(json_str)
+        result = json.loads(json_str, strict=False)
 
         if result.get("found_info") == False:
             return {
@@ -169,11 +281,9 @@ def clinical__agent(state: AbilifyState) -> dict:
 
 @observe()
 def drug_interaction__agent(state: AbilifyState) -> dict:
-    query = state["query"]
-    results = hybrid_search_rerank(query)
-    retrieved_context = attach_parent_context(results)
+    agent_query, retrieved_context = _prepare_specialist_input(state)
     response = drug_interaction_agent.invoke({
-        "query": query,
+        "query": agent_query,
         "retrieved_context": retrieved_context,
     })
     output = _as_text(response["output"])
@@ -181,7 +291,7 @@ def drug_interaction__agent(state: AbilifyState) -> dict:
         start = output.find("{")
         end = output.rfind("}") + 1
         json_str = output[start:end]
-        result = json.loads(json_str)
+        result = json.loads(json_str, strict=False)
         if result.get("found_info") == False:
             return {
                 "next": "Unsatisfied",
@@ -206,11 +316,9 @@ def drug_interaction__agent(state: AbilifyState) -> dict:
 
 @observe()
 def safety__agent(state: AbilifyState) -> dict:
-    query = state["query"]
-    results = hybrid_search_rerank(query)
-    retrieved_context = attach_parent_context(results)
+    agent_query, retrieved_context = _prepare_specialist_input(state)
     response = safety_agent.invoke({
-        "query": query,
+        "query": agent_query,
         "retrieved_context": retrieved_context,
     })
     output = _as_text(response["output"])
@@ -218,7 +326,7 @@ def safety__agent(state: AbilifyState) -> dict:
         start = output.find("{")
         end = output.rfind("}") + 1
         json_str = output[start:end]
-        result = json.loads(json_str)
+        result = json.loads(json_str, strict=False)
         if result.get("found_info") == False:
             return {
                 "next": "Unsatisfied",
@@ -253,9 +361,18 @@ def evaluation__agent(state: AbilifyState) -> dict:
             "eval_result": "Satisfied",
             "final_answer": state["current_answer"],
             "retry_count": state.get("retry_count", 0),
+            "eval_feedback": "",
+            "eval_missing_info": "",
         }
     retry_count = state.get("retry_count", 0) + 1
-    result = {"eval_result": "Unsatisfied", "retry_count": retry_count}
+    feedback, missing_info = _build_eval_feedback(verdict)
+    logger.info("evaluation insufficient (attempt %d): %s", retry_count, feedback)
+    result = {
+        "eval_result": "Unsatisfied",
+        "retry_count": retry_count,
+        "eval_feedback": feedback,
+        "eval_missing_info": missing_info,
+    }
     if retry_count >= 2:
         result["final_answer"] = state.get(
             "current_answer",

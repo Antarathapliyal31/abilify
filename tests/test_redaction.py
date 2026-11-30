@@ -121,3 +121,38 @@ def test_preserves_lowercase_clinical_queries():
         "is abilify safe during pregnancy and breastfeeding?",
     ):
         assert redact(text) == text, text
+
+
+def test_context_rule_catches_names_ner_misses():
+    # Regression: en_core_web_lg alone leaked "aisha" and "priyanka".
+    for text, name in (
+        ("my daughter aisha is 12 and was diagnosed with tourette's", "aisha"),
+        ("my wife priyanka started abilify last week", "priyanka"),
+        ("our son kabir takes abilify 5 mg", "kabir"),
+        ("i am fatima, can i take abilify while pregnant?", "fatima"),
+        ("my name is li wei, does abilify cause weight gain?", "li wei"),
+    ):
+        out = redact(text)
+        assert "<PERSON>" in out, text
+        assert name not in out.lower(), text
+
+
+def test_context_rule_redacts_full_name():
+    out = redact("my dad ravi kumar is 74")
+    assert out == "my dad <PERSON> is 74"
+
+
+def test_context_rule_leaves_non_names_alone():
+    for text in (
+        "my mom takes abilify 10 mg",
+        "my daughter is 12, is abilify safe for her?",
+        "i'm pregnant, is abilify safe?",
+        "i am diabetic, can i take abilify?",
+        "i'm taking abilify with prozac",
+        "my patient reported dizziness on abilify",
+        "i am 34 and take abilify",
+        "i'm worried, my mom just started abilify",
+        "i am breastfeeding, is abilify safe?",
+        "can my daughter take abilify with lithium?",
+    ):
+        assert redact(text) == text, text

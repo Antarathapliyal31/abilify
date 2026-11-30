@@ -1,7 +1,14 @@
+import re
 from functools import lru_cache
 from typing import Iterable
 
-from presidio_analyzer import AnalyzerEngine, Pattern, PatternRecognizer
+from presidio_analyzer import (
+    AnalyzerEngine,
+    EntityRecognizer,
+    Pattern,
+    PatternRecognizer,
+    RecognizerResult,
+)
 from presidio_analyzer.nlp_engine import NlpEngineProvider
 from presidio_anonymizer import AnonymizerEngine
 from presidio_anonymizer.entities import OperatorConfig
@@ -96,6 +103,88 @@ DRUG_ALLOW_LIST: tuple[str, ...] = (
 )
 
 
+# --- Context rule for names -------------------------------------------------
+# spaCy NER is statistical: it leans on capitalisation and on how often a word
+# appeared as a name in its training text, so lowercase or less common names
+# ("my daughter aisha", "my wife priyanka") can slip through. This rule is a
+# deterministic second detector for PERSON: it redacts the word(s) right after
+# phrases people use when naming someone, whatever the spelling or case.
+_RELATIONS = (
+    "daughter|son|child|kid|baby|mom|mother|mum|dad|father|wife|husband|partner|"
+    "spouse|boyfriend|girlfriend|fiance|fiancee|brother|sister|grandmother|grandma|"
+    "grandfather|grandpa|granddaughter|grandson|aunt|uncle|cousin|niece|nephew|"
+    "friend|roommate|patient|client|stepson|stepdaughter|stepmom|stepdad"
+)
+_WORD = r"[^\W\d_][\w'\-]*"
+# "my daughter aisha ...", "our son arjun ..."
+_RELATION_RE = re.compile(
+    rf"\b(?:my|our)\s+(?:{_RELATIONS})\s+(?P<name>{_WORD})(?:\s+(?P<last>{_WORD}))?",
+    re.IGNORECASE,
+)
+# "my name is maria", "i'm maria —", "i am fatima, ..." (self-introductions
+# must be followed by punctuation / "and" / end, to avoid "i'm taking ...")
+_SELF_RE = re.compile(
+    rf"\b(?:my\s+name\s+is|name's|i['’]m|i\s+am)\s+(?P<name>{_WORD})"
+    rf"(?:\s+(?P<last>{_WORD}))?(?=\s*(?:[,.;:!?—–\-]|\band\b|$))",
+    re.IGNORECASE,
+)
+# Words that follow those phrases but are not names.
+_NOT_A_NAME = frozenset("""
+is was are were be been being has had have having takes took take taking started
+starts start uses used use gets got get and or but who whose which that with on
+off in into for to at from of by as about after before since needs need can could
+should will would does did do just also currently recently now still already
+keeps seems feels felt wants wanted asked says said told tried tries might may
+must cannot cant can't isn't wasn't doesn't didn't won't hasn't haven't lives
+lived works worked goes went often sometimes always never really very too only
+became becomes so not no yes the a an this that these those here there when
+where while if then because however although though recently finally
+pregnant breastfeeding nursing diabetic epileptic allergic elderly bipolar
+schizophrenic depressed anxious suicidal sick ill unwell worried concerned
+scared nervous curious confused unsure sure sorry fine okay ok good bad new
+old young safe tired dizzy nauseous hungry overweight underweight trying
+wondering asking writing calling looking having getting going feeling using
+""".split())
+
+
+def _looks_like_name(word: str) -> bool:
+    w = word.lower().strip("'-")
+    if len(w) < 2 or w in _NOT_A_NAME or w in DRUG_ALLOW_LIST:
+        return False
+    # verbs/adjectives that commonly follow these phrases (taking, prescribed,
+    # diabetic, anxious) — names rarely end this way
+    return not re.search(r"(?:ing|ed|ic|ous|ful|less|ive|ly)$", w)
+
+
+class NameContextRecognizer(EntityRecognizer):
+    """Redacts names introduced by phrases like 'my daughter X' or 'i'm X'."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            supported_entities=["PERSON"],
+            name="NameContextRecognizer",
+            supported_language="en",
+        )
+
+    def load(self) -> None:  # no model to load
+        pass
+
+    def analyze(self, text, entities, nlp_artifacts=None):
+        if "PERSON" not in entities:
+            return []
+        results = []
+        for regex in (_RELATION_RE, _SELF_RE):
+            for m in regex.finditer(text):
+                if not _looks_like_name(m.group("name")):
+                    continue
+                start, end = m.start("name"), m.end("name")
+                last = m.group("last")
+                if last and _looks_like_name(last):  # "ravi kumar"
+                    end = m.end("last")
+                results.append(RecognizerResult("PERSON", start, end, 0.85))
+        return results
+
+
 @lru_cache(maxsize=1)
 def _analyzer() -> AnalyzerEngine:
     cfg = {
@@ -112,6 +201,8 @@ def _analyzer() -> AnalyzerEngine:
             patterns=_DOB_PATTERNS,
         )
     )
+    # Second PERSON detector alongside spaCy; a name is redacted if either finds it.
+    engine.registry.add_recognizer(NameContextRecognizer())
     return engine
 
 

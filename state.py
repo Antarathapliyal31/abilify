@@ -11,3 +11,7 @@ class AbilifyState(TypedDict):
     retry_count:int
     next:str
     previous_agent: str
+    # Evaluator feedback for retries: why the last answer failed, and what
+    # was missing (used to widen retrieval on the retry). Reset per question.
+    eval_feedback: str
+    eval_missing_info: str
