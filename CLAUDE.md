@@ -14,7 +14,7 @@ python main.py          # entry point; query is hardcoded in main.py line 12
 python retrieval.py     # exercise retrieval only (hardcoded query at bottom of file)
 ```
 
-There is no `requirements.txt` in the repo despite what the README says — the `venv/` is the source of truth for installed deps. If adding a dep, install into the existing venv.
+Dependencies are listed in `requirements.txt`. After installing, run `python -m spacy download en_core_web_lg` (the redaction layer needs the large model; the small one misses lowercase names). If adding a dep, add it to `requirements.txt` and install into the existing venv. The Streamlit UI runs with `streamlit run app.py`.
 
 Required env vars in `.env` (loaded via `python-dotenv`):
 - `OPENAI_API_KEY` — used by `retrieval.py` for embeddings (`text-embedding-3-small`) and metadata extraction (`gpt-3.5-turbo`)

@@ -74,7 +74,7 @@ Vector Store:     ChromaDB (persistent)
 Keyword Search:   BM25Retriever
 Reranking:        Cohere rerank-english-v3.0
 PDF Loading:      LangChain S3FileLoader (bucket: abilify-docs)
-PII Redaction:    Microsoft Presidio + spaCy en_core_web_sm (local, no external calls)
+PII Redaction:    Microsoft Presidio + spaCy en_core_web_lg (local, no external calls)
 MCP Integration:  Public PubMed MCP server
 Observability:    LangFuse
 ```
@@ -144,7 +144,7 @@ source venv/bin/activate
 
 ```
 pip install -r requirements.txt
-python -m spacy download en_core_web_sm   # for Presidio redaction
+python -m spacy download en_core_web_lg   # for Presidio redaction (~400 MB)
 ```
 
 ### 4. Set up environment variables
@@ -195,7 +195,7 @@ On first run the system builds the vector index automatically. This takes 5-10 m
 
 ## PII / PHI Redaction
 
-Before any user query reaches an LLM, it passes through a redaction node built on Microsoft Presidio, which runs entirely locally with the `en_core_web_sm` spaCy model (no external calls). Presidio combines regex recognizers for structured identifiers (SSN, email, phone, credit card) with local spaCy NER for unstructured PII (names, locations), plus a custom `DATE_OF_BIRTH` recognizer that catches labeled dates (`DOB 1985-03-12`, `born on March 12, 1985`) without touching bare years used in research queries ("after 2016"). A psychiatric-drug allow-list (Abilify, Prozac, Zoloft, Lexapro, lithium, …) prevents the small spaCy model from falsely tagging drug names as `PERSON`. Because detection is local and deterministic — never an LLM call — no personal or health data is transmitted to the model, its prompts, or the observability traces. This is the design a HIPAA-regulated deployment requires; for clinical identifiers such as MRNs, custom Presidio recognizers can be added.
+Before any user query reaches an LLM, it passes through a redaction node built on Microsoft Presidio, which runs entirely locally with the `en_core_web_lg` spaCy model (no external calls; the larger model is used because the small one misses lowercase names). Presidio combines regex recognizers for structured identifiers (SSN, email, phone, credit card) with local spaCy NER for unstructured PII (names, locations), plus a custom `DATE_OF_BIRTH` recognizer that catches labeled dates (`DOB 1985-03-12`, `born on March 12, 1985`) without touching bare years used in research queries ("after 2016"). A psychiatric-drug allow-list (Abilify, Prozac, Zoloft, Lexapro, lithium, …) prevents the spaCy model from falsely tagging drug names as `PERSON`. Because detection is local and deterministic — never an LLM call — no personal or health data is transmitted to the model, its prompts, or the observability traces. This is the design a HIPAA-regulated deployment requires; for clinical identifiers such as MRNs, custom Presidio recognizers can be added.
 
 ## MCP Integration
 

@@ -87,3 +87,37 @@ def test_combined_pii_and_drug():
     assert "<EMAIL_ADDRESS>" in out
     assert "Abilify" in out
     assert "Prozac" in out
+
+
+def test_redacts_lowercase_name_demo_query():
+    # Regression: en_core_web_sm missed lowercase "john" here and leaked it.
+    text = (
+        "is it safe for children under the age of 5 to take this medicine, "
+        "my child john is 4 yeras old"
+    )
+    out = redact(text)
+    assert "<PERSON>" in out
+    assert "john" not in out.lower()
+    # Age is clinically needed for the answer and is kept on purpose.
+    assert "4 yeras old" in out
+
+
+def test_redacts_lowercase_names():
+    for text, name in (
+        ("my daughter emma has been taking abilify, is weight gain normal?", "emma"),
+        ("my patient sarah reported dizziness on abilify", "sarah"),
+        ("my name is john smith, does abilify cause weight gain?", "john smith"),
+    ):
+        out = redact(text)
+        assert "<PERSON>" in out, text
+        assert name not in out.lower(), text
+
+
+def test_preserves_lowercase_clinical_queries():
+    for text in (
+        "can i take abilify with prozac and lithium?",
+        "does abilify interact with grapefruit juice or ketoconazole?",
+        "what is the starting dose for tourette's disorder in kids?",
+        "is abilify safe during pregnancy and breastfeeding?",
+    ):
+        assert redact(text) == text, text

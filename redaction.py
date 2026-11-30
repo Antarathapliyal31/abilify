@@ -62,7 +62,7 @@ _DOB_PATTERNS = [
     ),
 ]
 
-# The small spaCy model (en_core_web_sm) tags common psychiatric drug names
+# spaCy NER models can tag common psychiatric drug names
 # as PERSON (e.g. "Prozac", "Zoloft"). Allow-list protects legitimate drug
 # tokens from being redacted. Lowercase; matched case-insensitively by Presidio.
 DRUG_ALLOW_LIST: tuple[str, ...] = (
@@ -100,7 +100,9 @@ DRUG_ALLOW_LIST: tuple[str, ...] = (
 def _analyzer() -> AnalyzerEngine:
     cfg = {
         "nlp_engine_name": "spacy",
-        "models": [{"lang_code": "en", "model_name": "en_core_web_sm"}],
+        # en_core_web_lg, not _sm: the small model relies on capitalisation and
+        # misses lowercase names ("my child john is 4"), which leaked PII.
+        "models": [{"lang_code": "en", "model_name": "en_core_web_lg"}],
     }
     nlp_engine = NlpEngineProvider(nlp_configuration=cfg).create_engine()
     engine = AnalyzerEngine(nlp_engine=nlp_engine, supported_languages=["en"])

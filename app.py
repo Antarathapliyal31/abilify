@@ -8,6 +8,7 @@ routed agent, and the final answer. Keeps the LangGraph thread_id across
 turns within a single Streamlit session so the checkpointer can see history.
 """
 import os
+import time
 import uuid
 
 import streamlit as st
@@ -53,21 +54,73 @@ with col2:
         st.session_state.thread_id = str(uuid.uuid4())
         st.rerun()
 
-st.caption(f"thread_id: `{st.session_state.thread_id}`")
+SPECIALISTS = {"clinical_agent", "drug_interaction_agent", "safety_agent"}
+
+
+def describe_step(node: str, update: dict) -> str | None:
+    """Turn one LangGraph node update into a short, human-readable step line."""
+    if node == "redact_pii":
+        if update.get("query") != update.get("original_query"):
+            return "PII redacted locally (Presidio) before any LLM call"
+        return "PII check: nothing to redact"
+    if node == "question_checking":
+        if update.get("next") == "valid":
+            return "Scope check: question is about Abilify"
+        return "Scope check: out of scope"
+    if node == "agent_decision":
+        return f"Routed to **{update.get('next')}**"
+    if node in SPECIALISTS:
+        if update.get("next") == "Unsatisfied":
+            return f"{node}: no information found in FDA label / PubMed"
+        return f"{node}: answer drafted from FDA label / PubMed"
+    if node == "evaluation_agent":
+        retries = update.get("retry_count", 0)
+        if update.get("eval_result") == "Satisfied":
+            return "Evaluation agent: answer verified (faithfulness, completeness, disclaimer, citations)"
+        if "final_answer" in update:
+            return f"Evaluation agent: still insufficient after {retries} retries, returning best effort"
+        return f"Evaluation agent: insufficient, retrying ({retries}/2)"
+    if node == "supervisor_agent":
+        return "Supervisor: returned the safe fallback reply"
+    return None
+
 
 if submit and question.strip():
-    with st.spinner("Thinking..."):
-        preview_redacted = redact(question)
-        if preview_redacted != question:
-            with st.expander("Redacted query (what the LLM sees)", expanded=True):
-                st.code(preview_redacted)
+    config = {"configurable": {"thread_id": st.session_state.thread_id}}
+    steps: list[str] = []
+    redacted_query = None
+    t0 = time.perf_counter()
 
-        config = {"configurable": {"thread_id": st.session_state.thread_id}}
+    with st.status("Running the agent pipeline...", expanded=True) as status:
         try:
-            result = app.invoke({"query": question}, config=config)
+            # stream_mode="updates" yields {node_name: state_update} as each
+            # graph node finishes, so steps appear live instead of one spinner.
+            for chunk in app.stream({"query": question}, config=config, stream_mode="updates"):
+                for node, update in chunk.items():
+                    if not isinstance(update, dict):
+                        continue
+                    if node == "redact_pii":
+                        redacted_query = update.get("query")
+                    line = describe_step(node, update)
+                    if line:
+                        elapsed = time.perf_counter() - t0
+                        steps.append(f"{line} ({elapsed:.1f}s)")
+                        status.write(f"\u2713 {line}  `{elapsed:.1f}s`")
         except Exception as e:
+            status.update(label="Pipeline failed", state="error", expanded=True)
             st.error(f"{type(e).__name__}: {e}")
             st.stop()
+        status.update(
+            label=f"Done in {time.perf_counter() - t0:.1f}s",
+            state="complete",
+            expanded=True,
+        )
+
+    result = app.get_state(config).values
+
+    if redacted_query and redacted_query != question:
+        with st.expander("Redacted query (what the LLM sees)", expanded=True):
+            st.code(redacted_query)
 
     st.subheader("Answer")
     final = result.get("final_answer") or result.get("current_answer") or ""
@@ -75,9 +128,11 @@ if submit and question.strip():
 
     with st.expander("Debug"):
         st.json({
+            "thread_id": st.session_state.thread_id,
             "previous_agent": result.get("previous_agent"),
             "eval_result": result.get("eval_result"),
             "retry_count": result.get("retry_count"),
             "redacted_query": result.get("query"),
             "original_query": result.get("original_query"),
+            "steps": steps,
         })
