@@ -13,6 +13,9 @@ from presidio_analyzer.nlp_engine import NlpEngineProvider
 from presidio_anonymizer import AnonymizerEngine
 from presidio_anonymizer.entities import OperatorConfig
 
+from drug_lookup import known_drug_terms
+from pii_names import COMMON_FIRST_NAMES
+
 
 # Explicit whitelist of entities to redact. Keep tight so that legitimate
 # clinical query terms (dates, years, locations, acronyms like "DOB")
@@ -29,6 +32,7 @@ REDACT_ENTITIES: tuple[str, ...] = (
     "US_DRIVER_LICENSE",
     "US_PASSPORT",
     "DATE_OF_BIRTH",
+    "AGE_OVER_89",
 )
 
 
@@ -185,6 +189,44 @@ class NameContextRecognizer(EntityRecognizer):
         return results
 
 
+# --- Ages over 89 ------------------------------------------------------------
+# HIPAA Safe Harbor treats ages over 89 as identifying (few people are that
+# old), so they are generalised to "90+". Younger ages are kept on purpose:
+# answers depend on the label's age cut-offs and an age alone doesn't
+# identify anyone. Only the number is replaced, so "92 years old" becomes
+# "90+ years old" and the sentence still reads naturally.
+_AGE_PATTERNS = (
+    # "92 years old", "92-year-old", "92 yrs", "92 yo"
+    re.compile(r"\b(?P<n>\d{2,3})\s*-?\s*(?:years?|yrs?|y\.?o\.?)\b(?:[\s-]*old)?", re.I),
+    # "aged 92", "age 92", "age: 92", "age of 92"
+    re.compile(r"\b(?:aged?|age\s+of)\s*:?\s*(?P<n>\d{2,3})\b", re.I),
+    # "my dad is 92 and ...", "she turned 95." (number must end the clause,
+    # so "is 100 mg" is never matched)
+    re.compile(r"\b(?:is|was|turned|turning)\s+(?P<n>\d{2,3})(?=\s*(?:[,.;!?]|and\b|but\b|$))", re.I),
+)
+
+
+class AgeOver89Recognizer(EntityRecognizer):
+    """Flags ages of 90 and above (the number only) as AGE_OVER_89."""
+
+    def __init__(self) -> None:
+        super().__init__(supported_entities=["AGE_OVER_89"], name="AgeOver89Recognizer",
+                         supported_language="en")
+
+    def load(self) -> None:
+        pass
+
+    def analyze(self, text, entities, nlp_artifacts=None):
+        if "AGE_OVER_89" not in entities:
+            return []
+        results = []
+        for regex in _AGE_PATTERNS:
+            for m in regex.finditer(text):
+                if 90 <= int(m.group("n")) <= 130:
+                    results.append(RecognizerResult("AGE_OVER_89", m.start("n"), m.end("n"), 0.85))
+        return results
+
+
 @lru_cache(maxsize=1)
 def _analyzer() -> AnalyzerEngine:
     cfg = {
@@ -203,12 +245,33 @@ def _analyzer() -> AnalyzerEngine:
     )
     # Second PERSON detector alongside spaCy; a name is redacted if either finds it.
     engine.registry.add_recognizer(NameContextRecognizer())
+    # Third PERSON detector: a dictionary of common first names, matched
+    # case-insensitively anywhere ("aisha is 18 ..."). The drug allow-list
+    # still applies, and names that are normal words are left out of the list.
+    engine.registry.add_recognizer(
+        PatternRecognizer(
+            supported_entity="PERSON",
+            name="NameDictionaryRecognizer",
+            deny_list=sorted(COMMON_FIRST_NAMES),
+            deny_list_score=0.6,
+        )
+    )
+    engine.registry.add_recognizer(AgeOver89Recognizer())
     return engine
 
 
 @lru_cache(maxsize=1)
 def _anonymizer() -> AnonymizerEngine:
     return AnonymizerEngine()
+
+
+@lru_cache(maxsize=1)
+def _allow_list_patterns() -> list[str]:
+    """Drug names that must never be redacted: the psychiatric allow-list above plus
+    every generic and brand name in the drug interaction tables (e.g. "Tegretol",
+    "Cardizem"), which spaCy can otherwise mistake for person names."""
+    terms = set(DRUG_ALLOW_LIST) | set(known_drug_terms())
+    return [rf"(?i)\b{re.escape(t)}\b" for t in sorted(terms)]
 
 
 def redact(text: str, entities: Iterable[str] = REDACT_ENTITIES) -> str:
@@ -224,7 +287,7 @@ def redact(text: str, entities: Iterable[str] = REDACT_ENTITIES) -> str:
         text=text,
         language="en",
         entities=entity_list,
-        allow_list=[rf"(?i)\b{term}\b" for term in DRUG_ALLOW_LIST],
+        allow_list=_allow_list_patterns(),
         allow_list_match="regex",
         # DATE_OF_BIRTH base score is 0.3; context boost (+0.35) pushes it to
         # 0.65 only when "DOB"/"born"/"date of birth" is nearby. Threshold 0.4
@@ -239,6 +302,8 @@ def redact(text: str, entities: Iterable[str] = REDACT_ENTITIES) -> str:
         e: OperatorConfig("replace", {"new_value": f"<{e}>"})
         for e in entity_list
     }
+    # Generalise very old ages instead of hiding them (see AgeOver89Recognizer).
+    operators["AGE_OVER_89"] = OperatorConfig("replace", {"new_value": "90+"})
     anonymized = _anonymizer().anonymize(
         text=text,
         analyzer_results=results,

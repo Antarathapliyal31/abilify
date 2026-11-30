@@ -1,0 +1,318 @@
+{
+  "source": "RxNorm brand names (term type BN) via RxNav, merged with a hand-curated seed list; regenerate with: python scripts/build_brand_map.py",
+  "generic_to_brands": {
+    "fluoxetine": [
+      "prozac",
+      "reconcile",
+      "sarafem",
+      "symbyax"
+    ],
+    "paroxetine": [
+      "brisdelle",
+      "paxil",
+      "pexeva"
+    ],
+    "bupropion": [
+      "aplenzin",
+      "auvelity",
+      "contrave",
+      "forfivo",
+      "wellbutrin",
+      "zyban"
+    ],
+    "terbinafine": [
+      "duotic",
+      "florfinasone",
+      "klentz",
+      "lamisil",
+      "osurnia",
+      "silka cream",
+      "simplera"
+    ],
+    "ketoconazole": [
+      "keto-c",
+      "ketochlor",
+      "ketodan",
+      "kuric",
+      "mal-a-ket",
+      "mal-a-ket wipes",
+      "malacetic",
+      "nizoral",
+      "recorlev",
+      "suffusion",
+      "t8 keto flush",
+      "xolegel"
+    ],
+    "itraconazole": [
+      "sporanox",
+      "tolsura"
+    ],
+    "clarithromycin": [
+      "biaxin"
+    ],
+    "voriconazole": [
+      "vfend"
+    ],
+    "posaconazole": [
+      "mometamax single",
+      "noxafil",
+      "posatex"
+    ],
+    "ritonavir": [
+      "kaletra",
+      "norvir"
+    ],
+    "lopinavir and ritonavir": [
+      "kaletra"
+    ],
+    "cobicistat": [
+      "evotaz",
+      "genvoya",
+      "prezcobix",
+      "stribild",
+      "symtuza",
+      "tybost"
+    ],
+    "idelalisib": [
+      "zydelig"
+    ],
+    "ceritinib": [
+      "zykadia"
+    ],
+    "tucatinib": [
+      "tukysa"
+    ],
+    "adagrasib": [
+      "krazati"
+    ],
+    "telithromycin": [
+      "ketek"
+    ],
+    "nelfinavir": [
+      "viracept"
+    ],
+    "carbamazepine": [
+      "carbatrol",
+      "epitol",
+      "equetro",
+      "tegretol"
+    ],
+    "phenytoin": [
+      "dilantin",
+      "euthaphen",
+      "euthasol",
+      "phenytek"
+    ],
+    "rifampin": [
+      "rifadin",
+      "rimactane"
+    ],
+    "apalutamide": [
+      "erleada"
+    ],
+    "enzalutamide": [
+      "xtandi"
+    ],
+    "ivosidenib": [
+      "tibsovo"
+    ],
+    "lumacaftor and ivacaftor": [
+      "orkambi"
+    ],
+    "mitotane": [
+      "lysodren"
+    ],
+    "fluconazole": [
+      "diflucan"
+    ],
+    "erythromycin": [
+      "benzamycin",
+      "e.e.s.",
+      "emcin clear",
+      "emgel",
+      "ery",
+      "ery-tab",
+      "erygel",
+      "eryped",
+      "erythrocin",
+      "erythrocin stearate",
+      "eyemycin",
+      "maracyn",
+      "theramycin"
+    ],
+    "diltiazem": [
+      "cardizem",
+      "cartia",
+      "dilt",
+      "diltzac",
+      "matzim",
+      "taztia",
+      "tiadylt",
+      "tiazac"
+    ],
+    "verapamil": [
+      "calan",
+      "isoptin",
+      "verelan"
+    ],
+    "ciprofloxacin": [
+      "cetraxal",
+      "ciloxan",
+      "cipro",
+      "cipro hc",
+      "ciprodex",
+      "otovel"
+    ],
+    "aprepitant": [
+      "aponvie",
+      "cinvanti",
+      "emend"
+    ],
+    "dronedarone": [
+      "multaq"
+    ],
+    "imatinib": [
+      "gleevec",
+      "imkeldi"
+    ],
+    "isavuconazole": [
+      "cresemba"
+    ],
+    "crizotinib": [
+      "xalkori"
+    ],
+    "conivaptan": [
+      "vaprisol"
+    ],
+    "duloxetine": [
+      "cymbalta",
+      "drizalma",
+      "irenka"
+    ],
+    "cinacalcet": [
+      "sensipar"
+    ],
+    "abiraterone": [
+      "abirtega",
+      "akeega",
+      "yonsa",
+      "zytiga"
+    ],
+    "mirabegron": [
+      "myrbetriq"
+    ],
+    "rolapitant": [
+      "varubi"
+    ],
+    "lorcaserin": [
+      "belviq"
+    ],
+    "efavirenz": [
+      "atripla",
+      "sustiva",
+      "symfi"
+    ],
+    "bosentan": [
+      "tracleer"
+    ],
+    "primidone": [
+      "mysoline"
+    ],
+    "etravirine": [
+      "intelence"
+    ],
+    "dabrafenib": [
+      "tafinlar"
+    ],
+    "lorlatinib": [
+      "lorbrena"
+    ],
+    "cenobamate": [
+      "xcopri"
+    ],
+    "pexidartinib": [
+      "turalio"
+    ],
+    "sotorasib": [
+      "lumakras"
+    ],
+    "repotrectinib": [
+      "augtyro"
+    ],
+    "lorazepam": [
+      "ativan",
+      "loreev"
+    ],
+    "lithium": [
+      "lithobid"
+    ],
+    "valproate": [
+      "depakene",
+      "depakote"
+    ],
+    "lamotrigine": [
+      "lamictal",
+      "subvenite"
+    ],
+    "sertraline": [
+      "zoloft"
+    ],
+    "famotidine": [
+      "calmicid",
+      "duexis",
+      "duo fusion",
+      "pepcid",
+      "pepcid complete",
+      "tums dual action",
+      "zantac reformulated aug 2022"
+    ],
+    "venlafaxine": [
+      "effexor"
+    ],
+    "warfarin": [
+      "coumadin",
+      "jantoven"
+    ],
+    "omeprazole": [
+      "gastrobim",
+      "konvomep",
+      "prilosec",
+      "primeguard",
+      "talicia",
+      "ulcergard",
+      "yosprala",
+      "zegerid reformulated aug 2006"
+    ],
+    "escitalopram": [
+      "lexapro"
+    ],
+    "dextromethorphan": [
+      "auvelity",
+      "babee cof",
+      "bromfed dm",
+      "buckley's cough suppressant",
+      "cepacol sore throat plus cough",
+      "cepastat sore throat & cough",
+      "chloraseptic sore throat + cough",
+      "creomulsion",
+      "dayquil cough",
+      "delsym",
+      "elixsure cough",
+      "mielim y mas",
+      "nuedexta",
+      "robafen cough",
+      "scot-tussin diabetic cf",
+      "scot-tussin dm cough chasers",
+      "zicam cough"
+    ],
+    "phenobarbital": [
+      "donnatal",
+      "fidoquel",
+      "phenohytro",
+      "sezaby"
+    ],
+    "quinidine": [
+      "nuedexta"
+    ]
+  }
+}

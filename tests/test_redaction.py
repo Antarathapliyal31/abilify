@@ -156,3 +156,57 @@ def test_context_rule_leaves_non_names_alone():
         "can my daughter take abilify with lithium?",
     ):
         assert redact(text) == text, text
+
+
+def test_name_dictionary_catches_bare_lowercase_names():
+    # Regression: "aisha is 18 ..." leaked (no naming phrase, spaCy missed it).
+    out = redact("aisha is 18 and wants to know if she can take abilify for depression")
+    assert out.startswith("<PERSON> is 18")
+    out = redact("can priyanka take abilify with lithium?")
+    assert out == "can <PERSON> take abilify with lithium?"
+
+
+def test_name_dictionary_skips_names_that_are_words():
+    for text in (
+        "will abilify cause weight gain?",
+        "is there a grace period if i miss a dose?",
+        "may i take abilify in june?",
+        "what happens in san diego clinics?",
+    ):
+        assert redact(text) == text, text
+
+
+def test_ages_over_89_generalised():
+    assert redact("my grandmother is 92 and has dementia") == "my grandmother is 90+ and has dementia"
+    assert redact("a 95-year-old patient on abilify") == "a 90+-year-old patient on abilify"
+    assert redact("patient aged 91 with schizophrenia") == "patient aged 90+ with schizophrenia"
+
+
+def test_younger_ages_and_doses_kept():
+    for text in (
+        "what is the dose for a 15 year old?",
+        "what about patients over 65 years old?",
+        "is the 100 mg dose safe?",
+        "the 30 mg tablet",
+    ):
+        assert redact(text) == text, text
+
+
+def test_eval_questions_without_pii_unchanged():
+    import json
+    from pathlib import Path
+
+    qs = json.loads((Path(__file__).parent / "eval_questions.json").read_text())
+    for q in qs:
+        if q["id"].startswith("pii-"):
+            continue
+        assert redact(q["question"]) == q["question"], q["id"]
+
+
+def test_drug_names_from_interaction_tables_not_redacted():
+    for text in (
+        "My mom takes Tegretol and Cardizem with Abilify",
+        "Can I take Abilify with Nizoral or Biaxin?",
+        "is Wellbutrin ok with abilify?",
+    ):
+        assert redact(text) == text, text

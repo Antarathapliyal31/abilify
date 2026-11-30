@@ -1,0 +1,89 @@
+{
+  "source": "FDA, 'For Healthcare Professionals | FDA's Examples of Drugs that Interact with CYP Enzymes and Transporter Systems', Table 1 (https://www.fda.gov/drugs/drug-interactions-labeling/healthcare-professionals-fdas-examples-drugs-interact-cyp-enzymes-and-transporter-systems)",
+  "citation": "FDA Drug Interaction Table",
+  "retrieved": "2026-11-30",
+  "caveat": "FDA presents these as examples, not a comprehensive list. A drug missing here may still be an inhibitor or inducer.",
+  "definitions": {
+    "strong_inhibitor": "Drugs that increase the AUC of sensitive index substrates of a given metabolic pathway >=5-fold",
+    "moderate_inhibitor": "Drugs that increase the AUC of sensitive index substrates of a given metabolic pathway >=2-fold to <5-fold",
+    "strong_inducer": "Drugs that decrease the AUC of sensitive substrates of a given metabolic pathway by >=80%",
+    "moderate_inducer": "Drugs that decrease the AUC of sensitive substrates of a given metabolic pathway by >=50% to <80%"
+  },
+  "classes": {
+    "strong_cyp3a4_inhibitor": [
+      "adagrasib",
+      "ceritinib",
+      "clarithromycin",
+      "cobicistat",
+      "elvitegravir and ritonavir",
+      "idelalisib",
+      "indinavir and ritonavir",
+      "itraconazole",
+      "ketoconazole",
+      "lopinavir and ritonavir",
+      "nefazodone",
+      "nelfinavir",
+      "paritaprevir and ritonavir and (ombitasvir and/or dasabuvir)",
+      "posaconazole",
+      "ritonavir",
+      "saquinavir and ritonavir",
+      "telithromycin",
+      "tipranavir and ritonavir",
+      "tucatinib",
+      "voriconazole"
+    ],
+    "moderate_cyp3a4_inhibitor": [
+      "aprepitant",
+      "ciprofloxacin",
+      "conivaptan",
+      "crizotinib",
+      "diltiazem",
+      "dronedarone",
+      "erythromycin",
+      "fluconazole",
+      "grapefruit juice",
+      "imatinib",
+      "isavuconazole",
+      "verapamil"
+    ],
+    "strong_cyp2d6_inhibitor": [
+      "bupropion",
+      "fluoxetine",
+      "paroxetine",
+      "quinidine",
+      "terbinafine"
+    ],
+    "moderate_cyp2d6_inhibitor": [
+      "abiraterone",
+      "cinacalcet",
+      "duloxetine",
+      "lorcaserin",
+      "mirabegron",
+      "rolapitant"
+    ],
+    "strong_cyp3a4_inducer": [
+      "apalutamide",
+      "carbamazepine",
+      "enzalutamide",
+      "ivosidenib",
+      "lumacaftor and ivacaftor",
+      "mitotane",
+      "phenytoin",
+      "rifampin",
+      "st. john's wort"
+    ],
+    "moderate_cyp3a4_inducer": [
+      "bosentan",
+      "cenobamate",
+      "dabrafenib",
+      "efavirenz",
+      "etravirine",
+      "lorlatinib",
+      "pexidartinib",
+      "phenobarbital",
+      "primidone",
+      "repotrectinib",
+      "sotorasib"
+    ]
+  }
+}

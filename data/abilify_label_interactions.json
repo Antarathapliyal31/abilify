@@ -1,0 +1,100 @@
+{
+  "source": "ABILIFY (aripiprazole) Prescribing Information, Revised 11/2022 (docs/RAG_doc_med.pdf): Section 2.7 Table 2, Section 7.1 Table 25, Section 7.2",
+  "citation": "FDA Label",
+  "dose_table": {
+    "title": "Table 2: Dose Adjustments for ABILIFY in Patients who are known CYP2D6 Poor Metabolizers and Patients Taking Concomitant CYP2D6 Inhibitors, 3A4 Inhibitors, and/or CYP3A4 Inducers",
+    "section": "2.7",
+    "rows": [
+      {
+        "id": "cyp2d6_poor_metabolizer",
+        "factor": "Known CYP2D6 Poor Metabolizers",
+        "adjustment": "Administer half of usual dose",
+        "classes": [],
+        "named_drugs": []
+      },
+      {
+        "id": "pm_plus_strong_cyp3a4_inhibitor",
+        "factor": "Known CYP2D6 Poor Metabolizers taking concomitant strong CYP3A4 inhibitors (e.g., itraconazole, clarithromycin)",
+        "adjustment": "Administer a quarter of usual dose",
+        "classes": [],
+        "named_drugs": []
+      },
+      {
+        "id": "strong_cyp2d6_or_cyp3a4_inhibitor",
+        "factor": "Strong CYP2D6 (e.g., quinidine, fluoxetine, paroxetine) or CYP3A4 inhibitors (e.g., itraconazole, clarithromycin)",
+        "adjustment": "Administer half of usual dose",
+        "classes": [
+          "strong_cyp2d6_inhibitor",
+          "strong_cyp3a4_inhibitor"
+        ],
+        "named_drugs": [
+          "quinidine",
+          "fluoxetine",
+          "paroxetine",
+          "itraconazole",
+          "clarithromycin"
+        ]
+      },
+      {
+        "id": "strong_cyp2d6_and_cyp3a4_inhibitors",
+        "factor": "Strong CYP2D6 and CYP3A4 inhibitors",
+        "adjustment": "Administer a quarter of usual dose",
+        "classes": [],
+        "named_drugs": []
+      },
+      {
+        "id": "strong_cyp3a4_inducer",
+        "factor": "Strong CYP3A4 inducers (e.g., carbamazepine, rifampin)",
+        "adjustment": "Double usual dose over 1 to 2 weeks",
+        "classes": [
+          "strong_cyp3a4_inducer"
+        ],
+        "named_drugs": [
+          "carbamazepine",
+          "rifampin"
+        ]
+      }
+    ],
+    "notes": {
+      "inhibitor_withdrawn": "When the coadministered drug is withdrawn from the combination therapy, ABILIFY dosage should then be adjusted to its original level.",
+      "inducer_withdrawn": "When the coadministered CYP3A4 inducer is withdrawn, ABILIFY dosage should be reduced to the original level over 1 to 2 weeks.",
+      "mixed_strength_combinations": "Patients who may be receiving a combination of strong, moderate, and weak inhibitors of CYP3A4 and CYP2D6 (e.g., a strong CYP3A4 inhibitor and a moderate CYP2D6 inhibitor or a moderate CYP3A4 inhibitor with a moderate CYP2D6 inhibitor), the dosing may be reduced to one-quarter (25%) of the usual dose initially and then adjusted to achieve a favorable clinical response.",
+      "mdd_adjunct_exception": "When adjunctive ABILIFY is administered to patients with major depressive disorder, ABILIFY should be administered without dosage adjustment as specified in Dosage and Administration (2.3)."
+    }
+  },
+  "other_interactions": [
+    {
+      "section": "7.1 (Table 25)",
+      "drugs": [
+        "lorazepam"
+      ],
+      "drug_class": "Benzodiazepines (e.g., lorazepam)",
+      "text": "The intensity of sedation was greater with the combination of oral aripiprazole and lorazepam as compared to that observed with aripiprazole alone. The orthostatic hypotension observed was greater with the combination as compared to that observed with lorazepam alone. Clinical recommendation: Monitor sedation and blood pressure. Adjust dose accordingly."
+    }
+  ],
+  "no_abilify_adjustment": {
+    "section": "7.2",
+    "drugs": [
+      "famotidine",
+      "valproate",
+      "lithium",
+      "lorazepam",
+      "lamotrigine",
+      "sertraline"
+    ],
+    "text": "Based on pharmacokinetic studies, no dosage adjustment of ABILIFY is required when administered concomitantly with {drug}."
+  },
+  "no_adjustment_of_other_drug": {
+    "section": "7.2",
+    "drugs": [
+      "dextromethorphan",
+      "fluoxetine",
+      "paroxetine",
+      "venlafaxine",
+      "warfarin",
+      "omeprazole",
+      "escitalopram"
+    ],
+    "text": "No dosage adjustment is necessary for {drug} itself (as a CYP substrate) when co-administered with ABILIFY."
+  }
+}

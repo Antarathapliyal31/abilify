@@ -41,7 +41,7 @@ jobs:
           python -c "import redaction, state, retrieval, graph"
 
       - name: Run unit tests
-        run: pytest tests/test_redaction.py -v
+        run: pytest tests/test_redaction.py tests/test_drug_lookup.py -v
         # The end-to-end eval (tests/run_eval.py) is NOT run in CI — it needs
         # AWS Bedrock, OpenAI, Cohere, and S3 credentials. Run it locally with
         # `python tests/run_eval.py` before releases.

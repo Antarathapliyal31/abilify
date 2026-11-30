@@ -16,6 +16,7 @@ from agents.evaluation_agent import evaluate
 from llm.llm import llm
 from retrieval import attach_parent_context, hybrid_search_rerank
 from redaction import redact
+from drug_lookup import lookup_mentions
 
 logger = logging.getLogger(__name__)
 
@@ -161,20 +162,36 @@ def _with_tool_context(context: str, response: dict) -> str:
     return merged
 
 
+@observe()
+def _drug_lookup(query: str) -> str:
+    """Deterministic lookup for every drug named in the question (label dose table,
+    then FDA's CYP class table). Runs automatically, so the dose rule reaches the agent
+    and the evaluator even when vector search ranks the flattened table too low."""
+    return lookup_mentions(query)
+
+
+def _with_lookup(block: str, context: str) -> str:
+    if not block or block in (context or ""):
+        return context
+    return f"{block}\n\n{context}" if context else block
+
+
 def _prepare_specialist_input(state: AbilifyState) -> tuple[str, str]:
     """Return (agent_query, retrieved_context) for a specialist node.
 
     First attempt: plain retrieval on the query. Retry (eval_feedback set):
     re-retrieve with the query plus what the evaluator said was missing, merge
     that with the previous context, and tell the agent why it was rejected.
-    state["query"] itself is never changed, so the evaluator still judges the
-    answer against the original question.
+    Either way, a drug interaction lookup for any drug named in the question is
+    put at the top of the context. state["query"] itself is never changed, so
+    the evaluator still judges the answer against the original question.
     """
     query = state["query"]
+    lookup = _drug_lookup(query)
     feedback = state.get("eval_feedback") or ""
     if not feedback:
         results = hybrid_search_rerank(query)
-        return query, attach_parent_context(results)
+        return query, _with_lookup(lookup, attach_parent_context(results))
 
     missing = state.get("eval_missing_info") or ""
     retrieval_query = f"{query} {missing}".strip()
@@ -184,7 +201,7 @@ def _prepare_specialist_input(state: AbilifyState) -> tuple[str, str]:
         f"{query}\n\nYour previous answer was rejected because: {feedback} "
         "Fix this in your new answer, using the FDA label context provided."
     )
-    return agent_query, context
+    return agent_query, _with_lookup(lookup, context)
 
 
 

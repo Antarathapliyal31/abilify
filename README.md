@@ -44,12 +44,39 @@ Tools: FDA label RAG retrieval, PubMed MCP search
 Inline quality gate that autonomously evaluates answers before returning to user.
 Tools: check_faithfulness, check_completeness, check_medical_disclaimer, check_source_citation
 
+## Drug Interaction Lookup
+
+Dose-adjustment questions ("my doctor added paroxetine, does my Abilify dose change?") are answered from a
+deterministic lookup instead of relying on vector search alone. The label's Table 2 is flattened into chunks
+that can lose the top-3 retrieval slots to long pregnancy or safety sections; an exact name lookup always finds it.
+
+```
+drug name in question (or passed to the drug_interaction_lookup tool)
+    ↓
+data/brand_names.json            brand → generic (Prozac → fluoxetine), seeded by hand, regenerated from RxNorm
+    ↓
+data/abilify_label_interactions.json   label Table 2 (2.7), Table 25 (7.1), 7.2 — does the label NAME this drug?
+    ↓ if not
+data/fda_cyp_classes.json        FDA's examples of strong/moderate CYP3A4 and CYP2D6 inhibitors and inducers
+    ↓
+label rule for that class (e.g. ketoconazole → strong CYP3A4 inhibitor → half of usual dose)
+```
+
+Every line is tagged with its source (`[Source: FDA Label]` for dose rules, `[Source: FDA Drug Interaction Table]`
+for class membership), and the label's notes travel with each row (return to the original dose when the other drug
+is stopped; no adjustment when Abilify is an adjunct for major depressive disorder). Two strong inhibitors of
+different enzymes trigger the label's quarter-dose rule. Unlisted drugs return "not listed", never a guessed class.
+The lookup runs automatically for every drug named in the question and is also a tool the specialist agents can call.
+
+To refresh brand names from RxNorm (needs internet): `python scripts/build_brand_map.py`.
+FDA's table is a list of examples, not exhaustive; it was retrieved on 2026-11-30.
+
 ## RAG Pipeline
 
 ```
 FDA Label PDF
     ↓
-Parent Child Chunking (parent=1000 tokens, child=300 tokens)
+Parent Child Chunking (parent=1000 characters, child=300 characters)
     ↓
 LLM Metadata Extraction per chunk
     ↓
