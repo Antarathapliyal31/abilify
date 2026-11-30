@@ -5,17 +5,19 @@ from langfuse import observe
 from llm.llm import llm
 from langchain_core.tools import tool
 from mcp_client_pubmed.mcp_client import pubmed_mcp_client_search, pubmed_mcp_client_fulltext
+from retrieval import hybrid_search_rerank, attach_parent_context
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 prompt = ChatPromptTemplate.from_messages([
     ("system", """You are a clinical drug safety specialist for Abilify (aripiprazole).
 
 The user question and the pre-retrieved FDA label context are provided in the human message.
-Use that FDA context as your primary source. Do NOT attempt to retrieve FDA data yourself.
+Use that FDA context as your primary source.
 
-You have two tools available:
-1. pubmed_search — search PubMed for peer-reviewed clinical articles about Abilify or aripiprazole safety. Use ONLY when FDA context is insufficient OR when the query asks about latest/recent research.
-2. pubmed_fulltext — retrieve the full text of a specific PubMed article by PMID. Use only after pubmed_search identifies a relevant article.
+You have three tools available:
+1. rag_search — re-query the FDA label with a MORE TARGETED query. Use when the pre-retrieved FDA context does not contain the specific safety topic in the question (e.g. overdose, pregnancy, pediatric autism, NMS, tardive dyskinesia). Reformulate the query around that topic before calling.
+2. pubmed_search — search PubMed for peer-reviewed clinical articles about Abilify or aripiprazole safety. Use ONLY when FDA context (pre-retrieved + rag_search) is still insufficient OR when the query asks about latest/recent research.
+3. pubmed_fulltext — retrieve the full text of a specific PubMed article by PMID. Use only after pubmed_search identifies a relevant article.
 CRITICAL AUTONOMOUS BEHAVIOR RULES:
 - You are an autonomous agent — do NOT ask the user questions
 - When pubmed_search returns PMIDs, immediately use those results
@@ -45,7 +47,11 @@ If you do not cite sources your answer is incomplete.
 CRITICAL TOOL USAGE RULES:
 - Never call the same tool twice in one session
 - Read tool results carefully before deciding the next step
-- If FDA context is insufficient, call pubmed_search ONCE
+- Fallback order when the pre-retrieved FDA context does not answer the question:
+  (a) call rag_search ONCE with a reformulated FDA query focused on the missing entity
+  (b) if still insufficient, call pubmed_search ONCE
+  (c) if a PMID looks worth reading in detail, call pubmed_fulltext ONCE
+- Do not call pubmed_search before rag_search unless the query is explicitly about latest/recent research
 
 MANDATORY PUBMED RULE:
 If the query contains ANY of these words or phrases:
@@ -60,6 +66,14 @@ Do not skip this step even if FDA context seems relevant
 ])
 
 @tool
+def rag_search(reformulated_query: str) -> str:
+    """Re-query the FDA label with a more targeted query. Use when the pre-retrieved
+    FDA context lacks the specific safety topic the question is about. Pass a
+    reformulated query focused on that topic."""
+    chunks = hybrid_search_rerank(reformulated_query)
+    return attach_parent_context(chunks)
+
+@tool
 def pubmed_search(query:str)->str:
     """Search PubMed for peer reviewed clinical articles about Abilify or aripiprazole drug saftey information.
     Use when FDA label context is insufficient or latest research needed."""
@@ -70,6 +84,6 @@ def pubmed_fulltext(pmid:str)->str:
     """Given a PubMed ID, retrieve the full text of the article if available."""
     return pubmed_mcp_client_fulltext(pmid)
 
-tools=[pubmed_search,pubmed_fulltext]
+tools=[rag_search,pubmed_search,pubmed_fulltext]
 agent=create_tool_calling_agent(llm,tools,prompt)
-executor=AgentExecutor(agent=agent,tools=tools,max_iterations=3,handle_parsing_errors=True,verbose=True)
+executor=AgentExecutor(agent=agent,tools=tools,max_iterations=4,handle_parsing_errors=True,verbose=True)
