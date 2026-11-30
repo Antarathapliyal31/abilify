@@ -310,10 +310,13 @@ This system implements agentic RAG where:
 - LLM returning JSON string instead of plain agent name — added defensive parsing
 
 
-See U.S. FULL PRESCRIBING INFORMATION, including BOXED WARNING for ABILIFY MAINTENA, ABILIFY ASIMTUFII, JYNARQUE, and REXULTI. 
-See MEDICATION GUIDES for ABILIFY MAINTENA, ABILIFY ASIMTUFII, JYNARQUE, and REXULTI.
+## Safety Information
 
-see example and links at bottom of this page https://www.otsukapatientassistance.com/apply-for-yourself
+See U.S. FULL PRESCRIBING INFORMATION, including BOXED WARNING for [ABILIFY MAINTENA](https://www.otsuka-us.com/media/static/Abilify-M-PI.pdf), [ABILIFY ASIMTUFII](https://otsuka-us.com/media/static/Abilify-Asimtufii-PI.pdf), [JYNARQUE](https://www.otsuka-us.com/media/static/JYNARQUE-PI.pdf), and [REXULTI](https://www.otsuka-us.com/media/static/Rexulti-PI.pdf).
+
+See MEDICATION GUIDES for [ABILIFY MAINTENA](https://www.otsuka-us.com/media/static/AbilifyM-MedGuide.pdf), [ABILIFY ASIMTUFII](https://otsuka-us.com/media/static/Abilify-Asimtufii-MedGuide.pdf), [JYNARQUE](https://www.otsuka-us.com/media/static/JYNARQUE-Medguide.pdf), and [REXULTI](https://www.otsuka-us.com/media/static/Rexulti-Medguide.pdf).
+
+To report SUSPECTED ADVERSE REACTIONS, contact Otsuka America Pharmaceutical, Inc. at 1-800-438-9927 or FDA at 1-800-FDA-1088 or [www.fda.gov/medwatch](https://www.fda.gov/medwatch).
 
 ## Disclaimer
 
