@@ -231,6 +231,12 @@ def _recent_history(messages: list) -> str:
     return "\n".join(lines)
 
 
+
+def _same_question(a: str, b: str) -> bool:
+    """True if two questions differ only in case, spacing or punctuation."""
+    norm = lambda t: re.sub(r"[\W_]+", " ", t or "").strip().casefold()
+    return norm(a) == norm(b)
+
 _ITERATION_LIMIT_MARKERS = ("stopped due to iteration limit", "stopped due to max iterations")
 
 
@@ -318,6 +324,8 @@ Return only the question text, nothing else."""
         return {}
     if not rewritten or len(rewritten) > 4 * len(question) + 300:
         return {}
+    if _same_question(rewritten, question):
+        return {}  # already standalone: no rewrite, so the UI shows no "rewritten" step
     return {"query": rewritten}
 
 

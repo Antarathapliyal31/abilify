@@ -190,7 +190,9 @@ if submit and question.strip():
         )
     final = result.get("final_answer") or result.get("current_answer") or ""
     st.markdown(final)
-    st.session_state.history.append((question, final))
+    # Show the REDACTED question in the history, so names, SSNs, phone numbers and
+    # emails typed earlier don't stay on screen (and in session memory).
+    st.session_state.history.append((redacted_query or question, final))
 
     with st.expander("Debug"):
         st.json({
