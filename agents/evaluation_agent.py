@@ -1,6 +1,9 @@
 from langchain_classic.agents import create_tool_calling_agent, AgentExecutor
 from langchain_core.prompts import ChatPromptTemplate,MessagesPlaceholder,HumanMessagePromptTemplate,SystemMessagePromptTemplate
+import contextvars
 import os
+import time
+from concurrent.futures import ThreadPoolExecutor
 from langfuse import observe
 from langchain_core.tools import tool
 from llm.llm import llm
@@ -135,13 +138,30 @@ def _verdict_from(text: str) -> str:
     return ""
 
 
-def evaluate(question: str, answer: str, context: str) -> dict:
+def _run_in_parallel(*calls):
+    """Run independent check calls at the same time and return their results in order.
+
+    Each call gets its own copy of the current context, so the Langfuse callback
+    still attaches its LLM spans to this question's trace.
+    """
+    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
+        futures = [
+            pool.submit(contextvars.copy_context().run, fn, *args)
+            for fn, *args in calls
+        ]
+        return [f.result() for f in futures]
+
+
+def evaluate(question: str, answer: str, context: str, parallel: bool = True) -> dict:
     """Deterministic evaluator — runs all four checks and returns a verdict.
 
     Returns {"verdict": "SUFFICIENT"|"INSUFFICIENT", "faithfulness": ..., ...}.
-    Short-circuits on faithfulness < 0.5 to save tokens on obviously bad
-    answers. Each check calls Bedrock once; expect ~2-4 LLM calls per eval.
+    Faithfulness runs first and short-circuits below 0.5 to save tokens on
+    obviously bad answers. The other three checks don't depend on each other,
+    so they run in parallel (parallel=False runs them one by one, for timing
+    comparisons). Each check calls Bedrock once.
     """
+    start = time.perf_counter()
     f = check_faithfulness(question, answer, context)
     f_score = _score_from(f)
     if f_score < 0.5:
@@ -152,11 +172,18 @@ def evaluate(question: str, answer: str, context: str) -> dict:
             "disclaimer": None,
             "citation": None,
             "reason": "faithfulness_below_0.5",
+            "eval_seconds": round(time.perf_counter() - start, 2),
         }
 
-    c = check_completeness(question, answer)
-    d = check_medical_disclaimer(answer)
-    s = check_source_citation(answer)
+    checks = [
+        (check_completeness, question, answer),
+        (check_medical_disclaimer, answer),
+        (check_source_citation, answer),
+    ]
+    if parallel:
+        c, d, s = _run_in_parallel(*checks)
+    else:
+        c, d, s = (fn(*args) for fn, *args in checks)
 
     passes = (
         f_score >= 0.5
@@ -170,4 +197,5 @@ def evaluate(question: str, answer: str, context: str) -> dict:
         "completeness": c,
         "disclaimer": d,
         "citation": s,
+        "eval_seconds": round(time.perf_counter() - start, 2),
     }
