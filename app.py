@@ -103,6 +103,10 @@ def describe_step(node: str, update: dict, is_retry: bool = False, question: str
         return None
     if node == "record_turn":
         return None
+    if node == "crisis_check":
+        if update.get("next") == "crisis":
+            return "Crisis check: emergency detected, showing emergency contacts instead of an answer"
+        return "Crisis check: no emergency detected"
     if node == "question_checking":
         if update.get("next") == "valid":
             return "Scope check: question is about Abilify"
@@ -133,6 +137,7 @@ if submit and question.strip():
     steps: list[str] = []
     drafted_by: set[str] = set()
     answered_by_supervisor = False
+    crisis_detected = False
     redacted_query = None
     t0 = time.perf_counter()
 
@@ -153,6 +158,8 @@ if submit and question.strip():
                         drafted_by.add(node)
                     if node == "supervisor_agent":
                         answered_by_supervisor = True
+                    if node == "crisis_check" and update.get("next") == "crisis":
+                        crisis_detected = True
                     if line:
                         elapsed = time.perf_counter() - t0
                         steps.append(f"{line} ({elapsed:.1f}s)")
@@ -189,7 +196,10 @@ if submit and question.strip():
             f"The evaluation agent flagged: {result.get('eval_feedback') or 'insufficient answer'}"
         )
     final = result.get("final_answer") or result.get("current_answer") or ""
-    st.markdown(final)
+    if crisis_detected:
+        st.error(final)
+    else:
+        st.markdown(final)
     # Show the REDACTED question in the history, so names, SSNs, phone numbers and
     # emails typed earlier don't stay on screen (and in session memory).
     st.session_state.history.append((redacted_query or question, final))

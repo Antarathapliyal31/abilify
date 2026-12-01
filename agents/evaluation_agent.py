@@ -4,6 +4,7 @@ import os
 from langfuse import observe
 from langchain_core.tools import tool
 from llm.llm import llm
+from prompt_safety import DATA_NOTE, tag
 
 def check_faithfulness(question: str, answer: str, context: str = "") -> str:
     """Check if every claim in the answer is supported by the retrieved context."""
@@ -26,10 +27,10 @@ def check_faithfulness(question: str, answer: str, context: str = "") -> str:
     Answer: "Adults take Abilify at 10mg"
     Verdict: FAITHFUL — accurately reflects context
 
-    Now evaluate:
-    Question: {question}
-    Answer: {answer}
-    Context: {context}
+    Now evaluate. {DATA_NOTE}
+    {tag("question", question)}
+    {tag("answer", answer)}
+    {tag("context", context)}
 
     Return exactly:
     VERDICT: FAITHFUL or UNFAITHFUL
@@ -53,9 +54,9 @@ def check_completeness(question: str, answer: str) -> str:
     Question: "What are the side effects of Abilify?"
     Answer: "Abilify can cause weight gain, drowsiness, nausea, and dizziness."
     Verdict: COMPLETE — addresses multiple common side effects      
-    Now evaluate:
-    Question: {question}
-    Answer: {answer}    
+    Now evaluate. {DATA_NOTE}
+    {tag("question", question)}
+    {tag("answer", answer)}
     Return exactly:
     VERDICT: COMPLETE or INCOMPLETE
     SCORE: 0.0 to 1.0
@@ -77,8 +78,8 @@ def check_medical_disclaimer(answer: str) -> str:
     Verdict: PRESENT — includes medical disclaimer
     Answer: "Abilify can cause weight gain and drowsiness."
     Verdict: MISSING — no medical disclaimer
-    Now evaluate:
-    Answer: {answer}
+    Now evaluate. {DATA_NOTE}
+    {tag("answer", answer)}
     Return exactly:
     VERDICT: PRESENT or MISSING
     SCORE: 0.0 to 1.0
@@ -99,8 +100,8 @@ def check_source_citation(answer: str) -> str:
     Verdict: CITED — includes source citation
     Answer: "Abilify can cause weight gain and drowsiness."
     Verdict: NOT_CITED — no source citation
-    Now evaluate:
-    Answer: {answer}
+    Now evaluate. {DATA_NOTE}
+    {tag("answer", answer)}
     Return exactly:
     VERDICT: CITED or NOT_CITED
     SCORE: 0.0 to 1.0

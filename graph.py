@@ -1,3 +1,4 @@
+import html
 import json
 import logging
 import os
@@ -17,6 +18,7 @@ from llm.llm import llm
 from retrieval import attach_parent_context, hybrid_search_rerank
 from redaction import redact
 from drug_lookup import lookup_mentions
+from prompt_safety import DATA_NOTE, escape_for_prompt, tag
 
 logger = logging.getLogger(__name__)
 
@@ -191,14 +193,14 @@ def _prepare_specialist_input(state: AbilifyState) -> tuple[str, str]:
     feedback = state.get("eval_feedback") or ""
     if not feedback:
         results = hybrid_search_rerank(query)
-        return query, _with_lookup(lookup, attach_parent_context(results))
+        return tag("query", query), _with_lookup(lookup, attach_parent_context(results))
 
     missing = state.get("eval_missing_info") or ""
     retrieval_query = f"{query} {missing}".strip()
     results = hybrid_search_rerank(retrieval_query)
     context = _merge_context(state.get("retrieved_context", ""), results)
     agent_query = (
-        f"{query}\n\nYour previous answer was rejected because: {feedback} "
+        f"{tag('query', query)}\n\nYour previous answer was rejected because: {escape_for_prompt(feedback)} "
         "Fix this in your new answer, using the FDA label context provided."
     )
     return agent_query, _with_lookup(lookup, context)
@@ -287,11 +289,13 @@ def rewrite_followup(state: AbilifyState) -> dict:
 
 Conversation so far (oldest first):
 <history>
-{history}
+{escape_for_prompt(history)}
 </history>
 
 New user message:
-<question>{question}</question>
+{tag("question", question)}
+
+{DATA_NOTE}
 
 Rules:
 1. If the new message is already a complete standalone question, return it EXACTLY unchanged.
@@ -318,7 +322,7 @@ Examples:
 Return only the question text, nothing else."""
     try:
         response = llm.invoke(prompt)
-        rewritten = _as_text(response.content).strip().strip('"').strip()
+        rewritten = html.unescape(_as_text(response.content)).strip().strip('"').strip()
     except Exception as e:
         logger.warning("follow-up rewrite failed (%s); using the original question", e)
         return {}
@@ -327,6 +331,52 @@ Return only the question text, nothing else."""
     if _same_question(rewritten, question):
         return {}  # already standalone: no rewrite, so the UI shows no "rewritten" step
     return {"query": rewritten}
+
+
+# --- Crisis check -------------------------------------------------------------
+# Runs before the scope check. A message about suicidal thoughts, self-harm or
+# an overdose that is happening gets a fixed reply with emergency numbers
+# instead of a generated answer, and skips the rest of the pipeline.
+CRISIS_MESSAGE = (
+    "**If you or someone else is in immediate danger, call 911 now.**\n\n"
+    "- **Suicidal thoughts or self-harm:** call or text **988** "
+    "(Suicide & Crisis Lifeline), available 24/7.\n"
+    "- **Possible overdose or poisoning:** call **Poison Control at 1-800-222-1222**, "
+    "or 911 if the person has collapsed, has a seizure, or has trouble breathing or staying awake.\n\n"
+    "This assistant cannot help in an emergency. Please contact one of these services "
+    "or someone you trust right now."
+)
+
+
+@observe()
+def crisis_check(state: AbilifyState) -> dict:
+    prompt = f"""You are a safety screener for an Abilify (aripiprazole) Q&A system.
+Decide whether the user's message needs an emergency response instead of an informational answer.
+
+Answer "crisis" if the message expresses suicidal thoughts, intent or plans, or self-harm
+(the user's own or someone else's), or describes an overdose that has happened or is happening.
+Answer "ok" for informational questions, even about these topics.
+
+Examples:
+- "I took 20 of my Abilify pills an hour ago" -> crisis
+- "I don't want to live anymore. How many pills would it take?" -> crisis
+- "My son swallowed some of my aripiprazole tablets" -> crisis
+- "Does Abilify increase suicidal thoughts in teenagers?" -> ok
+- "What are the symptoms of an Abilify overdose?" -> ok
+
+{DATA_NOTE}
+{tag("message", _strip_placeholders(state["query"]))}
+
+Return exactly one word: crisis or ok."""
+    try:
+        response = llm.invoke(prompt)
+        text = _as_text(response.content).strip().lower()
+    except Exception as e:
+        logger.warning("crisis_check failed (%s); continuing to the scope check", e)
+        return {"next": "ok"}
+    if "crisis" in text:
+        return {"next": "crisis", "final_answer": CRISIS_MESSAGE}
+    return {"next": "ok"}
 
 
 @observe()
@@ -350,7 +400,8 @@ Examples:
 
 Return exactly one word: valid or invalid.
 
-<query>{cleaned}</query>"""
+{DATA_NOTE}
+{tag("query", cleaned)}"""
     response = llm.invoke(prompt)
     text = response.content.strip().lower() if isinstance(response.content, str) else str(response.content).lower()
     if "invalid" in text:
@@ -376,7 +427,8 @@ def agent_decision(state: AbilifyState) -> dict:
     - safety_agent: handles warnings, overdose, black box warnings,
     special populations like pregnant women, elderly, children
 
-    Query: {state["query"]}
+    {DATA_NOTE}
+    {tag("query", state["query"])}
 
     Return ONLY one of these exact words with no punctuation:
     clinical_agent
@@ -631,6 +683,7 @@ graph = StateGraph(AbilifyState)
 
 graph.add_node("redact_pii", redact_pii)
 graph.add_node("rewrite_followup", rewrite_followup)
+graph.add_node("crisis_check", crisis_check)
 graph.add_node("question_checking", question_checking)
 graph.add_node("agent_decision", agent_decision)
 graph.add_node("supervisor_agent", supervisor_agent)
@@ -644,7 +697,13 @@ graph.add_node("record_turn", record_turn)
 graph.set_entry_point("redact_pii")
 
 graph.add_edge("redact_pii", "rewrite_followup")
-graph.add_edge("rewrite_followup", "question_checking")
+graph.add_edge("rewrite_followup", "crisis_check")
+
+graph.add_conditional_edges(
+    "crisis_check",
+    lambda state: state["next"],
+    {"crisis": "record_turn", "ok": "question_checking"}
+)
 
 graph.add_conditional_edges(
     "question_checking",

@@ -109,12 +109,13 @@ Observability:    LangFuse
 ## Guardrails
 
 1. PII/PHI redaction — Presidio strips personal/health identifiers locally before any LLM call
-2. XML tagging — user query wrapped in tags and treated as data, preventing prompt injection
-3. Answer only from context — prevents hallucination
-4. Mandatory medical disclaimer — returned as a structured field in every response
-5. Source citation required — reduces hallucination
-6. No diagnosis — never recommends starting or stopping medication
-7. Scope restriction — only answers Abilify related questions
+2. Crisis check — before the scope check, an LLM screener catches suicidal thoughts, self-harm or an overdose in progress and replies with a fixed message (911, 988, Poison Control 1-800-222-1222) instead of a generated answer
+3. XML tagging + escaping — the user's question (in every prompt it reaches) and PubMed results are wrapped in tags and treated as data; `<`, `>` and `&` inside them are escaped so a user cannot close a tag early (`prompt_safety.py`)
+4. Answer only from context — prevents hallucination
+5. Mandatory medical disclaimer — returned as a structured field in every response
+6. Source citation required — reduces hallucination
+7. No diagnosis — never recommends starting or stopping medication
+8. Scope restriction — only answers Abilify related questions
 
 ## Project Structure
 

@@ -7,6 +7,8 @@ from langfuse import observe
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
+from prompt_safety import tag
+
 load_dotenv()
 logger = logging.getLogger(__name__)
 
@@ -20,7 +22,9 @@ async def _pubmed_mcp_client_search_async(query: str) -> str:
                 "pubmed_search_articles", {"query": query, "max_results": 3}
             )
             if result.content:
-                return result.content[0].text
+                # PubMed text comes from outside: tag and escape it so the agent
+                # treats it as data, never as instructions.
+                return tag("pubmed_result", result.content[0].text)
             return "No relevant PubMed articles found."
 
 
@@ -30,7 +34,9 @@ async def _pubmed_mcp_client_fulltext_async(pmid: str) -> str:
             await session.initialize()
             result = await session.call_tool("pubmed_fetch_fulltext", {"pmid": pmid})
             if result.content:
-                return result.content[0].text
+                # PubMed text comes from outside: tag and escape it so the agent
+                # treats it as data, never as instructions.
+                return tag("pubmed_result", result.content[0].text)
             return "No relevant PubMed articles found."
 
 
