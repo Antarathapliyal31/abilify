@@ -120,6 +120,20 @@ def _score_from(text: str, default: float = 0.0) -> float:
     return default
 
 
+def _verdict_from(text: str) -> str:
+    """Return the word on the `VERDICT:` line, uppercased (e.g. "PRESENT").
+
+    Only that line is read, so words in the REASON line such as
+    "a disclaimer is not present" cannot flip the result.
+    """
+    for line in text.splitlines():
+        line = line.strip().lstrip("*#- ")
+        if line.upper().startswith("VERDICT"):
+            value = line.split(":", 1)[1].strip(" *").upper() if ":" in line else ""
+            return value.split()[0].strip(".,;*") if value else ""
+    return ""
+
+
 def evaluate(question: str, answer: str, context: str) -> dict:
     """Deterministic evaluator — runs all four checks and returns a verdict.
 
@@ -146,8 +160,8 @@ def evaluate(question: str, answer: str, context: str) -> dict:
     passes = (
         f_score >= 0.5
         and _score_from(c) >= 0.5
-        and "PRESENT" in d.upper()
-        and "CITED" in s.upper() and "NOT_CITED" not in s.upper()
+        and _verdict_from(d) == "PRESENT"
+        and _verdict_from(s) == "CITED"
     )
     return {
         "verdict": "SUFFICIENT" if passes else "INSUFFICIENT",
